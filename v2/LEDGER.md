@@ -239,3 +239,30 @@ What: phase 1 complete. 80 jobs from `v2/jobs/phase1-348798216/`, all in `done/`
 18 conditions), 20 runs each. `check.py v2/data/phase1/runs.ndjson`: 0 problems and warnings, 0 exclusions. Every
 block at repo `17f9320`, clean, binary matching the freeze; no dry or stubbed run; every run cold (flush per run).
 ·  Evidence: `v2/data/phase1/runs.ndjson`  ·  Next: S4, phase 1 analysis.
+
+## 2026-11-21 · S4 · gate passed
+What: phase 1's analysis. `v2/analysis/phase1.py` (numpy and matplotlib only, exact pins in
+`v2/analysis/requirements.txt`, Python 3.12; study 1 never pinned its stack and its `.venv` is gone) writes
+`v2/phase1/REPORT.md`, `v2/phase1/cells.csv` and four figures (PDF and PNG) in `v2/figures/phase1/`, in study 1's
+greyscale style. `phase1.py --check` regenerates into a temp dir and compares bytes: byte-identical on three
+consecutive runs. REPORT.md sha256 `ecc9a1bf…`, cells.csv `cc191ae8…`. Four cells recomputed by hand from the raw
+records with independent code match `cells.csv`. Privacy: no hardware or home address in the outputs, the PDFs'
+decompressed streams included.
+Findings (exploratory; nothing here is a hypothesis test):
+- Unprivileged zhen finds 8 of 10 responders at most. r06 (tcp-only) and r08 (silent) were never found in 1,440
+  runs, though their ARP replies were on the wire in every run: macOS 27's withheld neighbour table, as measured.
+- P90, P97 and P99 cannot be told apart on the testbed: every paired difference in hosts found has a 95% interval
+  containing 0, and median times are within 8 ms. All three derive the same ~1.0 s expected wait, and the scan
+  ends at the sweep's own reply tail (srtt + 4·rttvar, capped at 2 s), not at the percentile's wait.
+- A fixed 2 s is the smallest wait that found every reachable responder in ≥ 95% of first scans at every
+  dispersion; 1.5 s falls short at 1× (0.80), and every miss is r10, the 15%-loss responder.
+- Primed history makes no difference to hosts found. It costs 130–280 ms at 1×–50× and saves ~600 ms at 500×.
+Proposal for the freeze, JC's to decide: keep P97; `--first-scan-wait 2s`, a flag phase 1 never ran, so the pilot
+checks it; restate H7 against the 8 reachable responders, or as a root-run hypothesis.
+Decision (Claude, disclosed): the decision rules are in `phase1.py`'s docstring, written after a first look at the
+cell means and before any interval was computed. The first percentile rule compared the spread of the means with
+the smallest per-cell interval half-width; that half-width is 0 whenever a percentile found every host in every
+run, so the rule called a one-host-in-twenty difference distinct and picked P90 on noise. Replaced, before
+anything was committed, with paired per-block intervals, which is what the rule's wording meant. Both versions
+are described in the docstring.  ·  Evidence: `v2/phase1/`, `v2/figures/phase1/`, `v2/analysis/`
+·  Next: S5, the freeze (`PROTOCOL-v2.md`).
