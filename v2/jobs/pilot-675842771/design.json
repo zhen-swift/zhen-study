@@ -1,0 +1,42 @@
+{
+ "design": "pilot",
+ "seed": 675842771,
+ "generator": "v2/harness/generate.py",
+ "config": {
+  "phase1": {
+   "blocks_per_cell": 20
+  },
+  "phase2": {
+   "blocks_per_cell": 30
+  },
+  "testbed": {
+   "_what": "The virtual network inside the mini (phases 1 and 2). Never leaves the machine, so it runs at any time.",
+   "cidr": "192.168.64.0/24",
+   "interface": "bridge100"
+  }
+ },
+ "conditions": [
+  "p2.zhen.default",
+  "p2.zhen.first",
+  "p2.zhen.root",
+  "p2.zhen.learned",
+  "p2.zhen.product",
+  "p2.nmap.root.T2",
+  "p2.nmap.root.T3",
+  "p2.nmap.root.T4",
+  "p2.nmap.root.T5",
+  "p2.nmap.user.T2",
+  "p2.nmap.user.T3",
+  "p2.nmap.user.T4",
+  "p2.nmap.user.T5"
+ ],
+ "jobs": 5,
+ "minutes": 252,
+ "order": [
+  "pilot-0000-contract-root",
+  "pilot-0001-p2-d5-run-000-pilot675842771",
+  "pilot-0002-p2-d50-run-000-pilot675842771",
+  "pilot-0003-p2-d500-run-000-pilot675842771",
+  "pilot-0004-p2-d1-run-000-pilot675842771"
+ ]
+}

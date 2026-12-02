@@ -1,2 +1,2 @@
 S6
-S5 done 2026-12-02: protocol frozen (#2, 2636356, tag study2/protocol-frozen). Next: JC adds zhen's root line; then row 5 as root and the pilot (/study-run pilot).
+S6 pilot queued 2026-12-02 (v2/jobs/pilot-675842771, root contract first). Gate: PROTOCOL-v2.md section 6. Next: /study-sync after it ends, judge the gate, write v2/analysis/phase2.py on the pilot records.

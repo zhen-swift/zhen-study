@@ -291,3 +291,15 @@ amendment in its section 10. A tested zhen-root-against-nmap-root claim was offe
 and recall are measured in every block and reported.  ·  Evidence: tag `study2/protocol-frozen`
 ·  Next: JC adds zhen's root line (the PR's command); then the study contract's row 5 as root, and the pilot
 (`/study-run pilot`).
+
+## 2026-12-02 · S6 · pilot queued
+What: zhen's root line is on the mini (`/etc/sudoers.d/zhen-study2-zhen`, root:wheel 0440, 105 bytes, JC 10:42
+`-0600`). The harness gains the pilot: `generate.py pilot` (the study contract with `--root` first, then one real
+phase 2 block of every condition per dispersion, flush per run, block index 0 so -T2 runs), `run_block.py --pilot`
+(writes under `data/pilot/`, never analysed), and `contract.py --root` (g9's row 7, zhen as root through `sudo -n`
+with its own store, cold, after row 4; judges **5r**, row 5 on the root scan, as `neighbor_resolved` exactly as the
+frozen protocol names it, and **7**: not the unprivileged engine, `ZHEN_HISTORY` kept through sudo). 27 tests pass.
+Five jobs from `v2/jobs/pilot-675842771/` (seed drawn with `secrets`), ~4.2 h by the generator's estimate.
+·  Evidence: `v2/jobs/pilot-675842771/`, this commit
+·  Note, before any result: 0.8.1 as root sweeps ARP itself (`BPFSweep`), so the silent host may be reported as
+`arp_reply` rather than `neighbor_resolved`. If 5r fails that way, it goes to JC; the check is not reworded.

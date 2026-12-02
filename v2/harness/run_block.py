@@ -19,7 +19,7 @@ binary is not the frozen one, the table cannot be flushed, a capture fails, `sud
 stays hot. A run that went wrong in a way the record can carry (an unparseable artifact, a nonzero exit) is
 recorded and excluded with its reason, never dropped.
 
-`--dry-run` runs everything for real but writes under `data/dryrun/`, every record `dry_run: true`. `--stub-root`
+`--pilot` (S6) runs a real phase 2 block and writes it under `data/pilot/`, which the analysis never reads. `--dry-run` runs everything for real but writes under `data/dryrun/`, every record `dry_run: true`. `--stub-root`
 (dry runs only) replaces zhen as root, whose line arrives at the freeze (S5), by a stub artifact through the
 real parser, `stubbed: true`. Runs under Apple's `/usr/bin/python3`, as the runner starts it (`runner.sh`).
 """
@@ -233,9 +233,13 @@ def main(argv=None):
     ap.add_argument("--cooldown", type=float, default=5.0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--stub-root", action="store_true")
+    ap.add_argument("--pilot", action="store_true",
+                    help="the pilot (S6): real runs, written under data/pilot/, never analysed")
     args = ap.parse_args(argv)
     if args.stub_root and not args.dry_run:
         ap.error("--stub-root is for dry runs only")
+    if args.pilot and (args.dry_run or args.phase != 2):
+        ap.error("--pilot is a real phase 2 block")
     if args.phase == 1 and args.flush != "run":
         ap.error("phase 1 flushes before every run (PLAN.md)")
 
@@ -252,7 +256,7 @@ def main(argv=None):
     order = list(chosen)
     random.Random(args.seed).shuffle(order)
 
-    root = DATA / ("dryrun" if args.dry_run else "") / f"phase{args.phase}"
+    root = DATA / ("dryrun" if args.dry_run else "pilot" if args.pilot else "") / f"phase{args.phase}"
     raw, stores, caps = root / "raw" / args.block, root / "stores" / args.block, CAPTURES / f"phase{args.phase}" / args.block
     out = root / "runs.ndjson"
     for d in (raw, stores, caps):
@@ -276,7 +280,7 @@ def main(argv=None):
                 "LANG": "C"}
 
     log(f"block {args.block}: phase {args.phase}, d{args.dispersion}, flush per {args.flush}, seed {args.seed}"
-        f"{' (dry run)' if args.dry_run else ''}\n  order: {' '.join(c.id for c in order)}")
+        f"{' (dry run)' if args.dry_run else ' (pilot)' if args.pilot else ''}\n  order: {' '.join(c.id for c in order)}")
     primed = None
     if any(c.history == C.PRIMED for c in order):
         primed = prime(stores / "primed.ndjson", env_base, log)

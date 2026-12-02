@@ -144,6 +144,24 @@ class Conditions(unittest.TestCase):
         self.assertIn("p2.nmap.root.T2", ids(8))
 
 
+class Pilot(unittest.TestCase):
+    def test_pilot_is_the_root_contract_then_one_block_per_dispersion(self):
+        import generate as G
+        config = json.loads((G.V2 / "config.json").read_text())
+        js = G.jobs("pilot", 7, config)
+        self.assertEqual(js[0]["argv"], ["v2/harness/contract.py", "--root"])
+        self.assertEqual(sorted(j["id"] for j in js)[0], js[0]["id"])     # runs first, in name order
+        blocks = js[1:]
+        self.assertEqual(len(blocks), 4)
+        self.assertEqual(sorted(int(j["argv"][j["argv"].index("--dispersion") + 1]) for j in blocks), [1, 5, 50, 500])
+        for j in blocks:
+            a = j["argv"]
+            self.assertIn("--pilot", a)
+            self.assertEqual(a[a.index("--flush") + 1], "run")
+            self.assertEqual(a[a.index("--block-index") + 1], "0")             # -T2 included
+            self.assertTrue(a[a.index("--block") + 1].endswith("-pilot7"))
+
+
 class Records(unittest.TestCase):
     def run_record(self, **over):
         c = C.BY_ID["p2.zhen.default"]

@@ -14,6 +14,13 @@ binary's sha256 against the frozen one is what identifies the file.
 
 Writes `$ZHEN_STUDY2_DATA/contract/g9-<stamp>/`: every artifact, `g9-function.sh`, and `contract.json` with
 `passed`. Exit 1 if any judged row fails.
+
+    python3 v2/harness/contract.py --root     (after zhen's root line, S5; the pilot's first job, S6)
+
+adds the script's row 7, zhen as root (`sudo -n`, its own store through `ZHEN_HISTORY`, which the root line keeps),
+cold, after row 4, and judges two more rows on it: **5r**, row 5 on the root scan, which is where the deferral of
+row 5 is met (PROTOCOL-v2.md section 6), and **7**, the root scan itself: not the unprivileged engine, and its
+store written where `ZHEN_HISTORY` named it.
 """
 
 from __future__ import annotations
@@ -127,7 +134,27 @@ def judge(a, version_text, store_unchanged):
     return rows
 
 
+def judge_root(a7, root_store_written):
+    """Pure: rows 5r and 7 from the root scan's artifact."""
+    hosts = [d for d in a7["devices"] if "local_interface" not in (d.get("discovered_via") or [])]
+    vias = sorted({v for d in hosts for v in (d.get("discovered_via") or [])})
+    engine = (a7["run"].get("engine") or {}).get("kind")
+    return [
+        {"row": "5r", "checks": [check("every host has discovered_via", True, all(d.get("discovered_via") for d in hosts)),
+                                 check("neighbor_resolved among them (the silent host)", True,
+                                       "neighbor_resolved" in vias)],
+         "note": f"zhen as root; discovered_via seen: {vias}; {len(hosts)} hosts; per host: " +
+                 ", ".join(f"{(d.get('addresses') or ['?'])[0]} {'+'.join(d.get('discovered_via') or [])}" for d in hosts)},
+        {"row": "7", "checks": [check("root run's engine is not the unprivileged one", True,
+                                      engine is not None and engine != "unprivileged"),
+                                check("ZHEN_HISTORY kept through sudo (root's store written there)", True,
+                                      root_store_written)],
+         "note": f"engine: {a7['run'].get('engine')}"},
+    ]
+
+
 def main():
+    as_root = "--root" in sys.argv[1:]
     out = DATA / "contract" / f"g9-{time.strftime('%Y%m%d-%H%M%S')}"
     out.mkdir(parents=True, exist_ok=True)
     store = out / "history.ndjson"
@@ -137,7 +164,8 @@ def main():
     script_text = git("show", f"{TAG}:{SCRIPT}")
     function = g9_function(script_text)
     (out / "g9-function.sh").write_text(function or "")
-    record = {"schema_version": 1, "what": "zhen-core study contract, G9 rows 1-6 and 8, on the testbed",
+    record = {"schema_version": 1, "what": "zhen-core study contract, G9 rows 1-6 and 8" +
+              (", and 7 as root with row 5 judged on it" if as_root else "") + ", on the testbed",
               "binary": ZHEN, "binary_sha256": binary_sha, "frozen_sha256": FROZEN["sha256"],
               "port_of": {"repo": "zhen-swift/zhen-core", "tag": TAG, "path": SCRIPT,
                           "blob": git("rev-parse", f"{TAG}:{SCRIPT}").strip(), "function": "g9"},
@@ -151,9 +179,12 @@ def main():
     subprocess.run([sys.executable, str(V2 / "testbed" / "netbed2.py"), "apply", "--manifest", "d500.json"],
                    check=True)
 
-    def scan(name, *flags):
+    def scan(name, *flags, root=False, store=None):
         argv = [ZHEN, "scan", "--cidr", CIDR, "--iface", IFACE, "--discovery-only", "--json", "--quiet", *flags]
-        p = subprocess.run(argv, capture_output=True, text=True, env=env, timeout=300)
+        if root:
+            argv = ["sudo", "-n", *argv]
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=300,
+                           env=dict(env, ZHEN_HISTORY=str(store)) if store else env)
         (out / f"g9-{name}.json").write_text(p.stdout)
         if p.returncode != 0:
             raise SystemExit(f"scan {name} exited {p.returncode}: {p.stderr.strip()[:300]}")
@@ -163,7 +194,7 @@ def main():
     def cold():
         subprocess.run(["sudo", "-n", "/usr/sbin/arp", "-a", "-d"], capture_output=True, check=True)
 
-    # The script's order (g9 at the tag). Its row 7 (root) is not run.
+    # The script's order (g9 at the tag). Its row 7 (root) runs only with --root.
     if store.exists():
         store.unlink()
     version_text = subprocess.run([ZHEN, "--version"], capture_output=True, text=True).stdout.strip()
@@ -180,7 +211,14 @@ def main():
     a["4"] = scan("4")
 
     rows = judge(a, version_text, store_unchanged)
-    record.update({"version_text": version_text, "rows": rows, "excluded": {"7": "zhen as root: its line comes at S5"},
+    excluded = {"7": "zhen as root: its line comes at S5"}
+    if as_root:
+        root_store = out / "root-history.ndjson"
+        cold()
+        a["7"] = scan("7", root=True, store=root_store)
+        rows += judge_root(a["7"], root_store.exists() and root_store.stat().st_size > 0)
+        excluded = {}
+    record.update({"version_text": version_text, "rows": rows, "excluded": excluded, "as_root": as_root,
                    "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                    "deferred": DEFERRED,
                    "passed": all(r["passed"] for r in rows if r["row"] not in DEFERRED)})

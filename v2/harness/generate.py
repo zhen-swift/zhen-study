@@ -4,6 +4,8 @@
     python3 v2/harness/generate.py phase1 --seed 20261119       → v2/jobs/phase1-20261119/
     python3 v2/harness/generate.py phase2 --seed …
     python3 v2/harness/generate.py dryrun --seed …              (S2's gate: one block of every condition)
+    python3 v2/harness/generate.py pilot --seed …               (S6: the root contract, then one phase 2 block
+                                                                 of every condition per dispersion)
 
 The jobs are committed with the code that runs them; `/study-run` copies a folder into the runner's `queue/`,
 where they run in name order. `design.json` beside them records the seed, the design and every job, so the order
@@ -32,7 +34,7 @@ DISPERSIONS = (1, 5, 50, 500)
 #: Seconds around each run that are not the tool: cooldown, flush, capture settles, the record. Sizing only.
 OVERHEAD_SECONDS = 10.0
 APPLY_SECONDS = 60.0
-PHASES = {"phase1": (1,), "phase2": (2,), "dryrun": (1, 2)}
+PHASES = {"phase1": (1,), "phase2": (2,), "dryrun": (1, 2), "pilot": (2,)}
 
 
 def minutes(phase, block_index):
@@ -56,6 +58,10 @@ def blocks(design, config):
         # The second phase 2 block takes the other cache policy, so the warm path runs too.
         return [(1, 500, "run", 0, ("--dry-run",)), (2, 500, "run", 0, ("--dry-run", "--stub-root")),
                 (2, 50, "block", 1, ("--dry-run", "--stub-root"))]
+    if design == "pilot":
+        # PROTOCOL-v2.md section 6: one block of every phase 2 condition at each dispersion, flush per run, index 0
+        # so -T2 runs too. Real tools and zhen's real root line; records go to data/pilot/, never into the analysis.
+        return [(2, d, "run", 0, ("--pilot",)) for d in DISPERSIONS]
     raise ValueError(design)
 
 
@@ -66,7 +72,8 @@ def jobs(design, seed, config):
     out = []
     for n, (phase, d, flush, index, extra) in enumerate(todo, 1):
         # Dry-run blocks carry the seed, so a re-run's records are told apart from an earlier one's.
-        block = f"p{phase}-d{d}-{flush}-{index:03d}" + (f"-dry{seed}" if "--dry-run" in extra else "")
+        block = f"p{phase}-d{d}-{flush}-{index:03d}" + (f"-dry{seed}" if "--dry-run" in extra else "") + \
+            (f"-pilot{seed}" if "--pilot" in extra else "")
         job_id = f"{design}-{n:04d}-{block}"
         out.append({
             "id": job_id, "arm": "testbed", "minutes": minutes(phase, index),
@@ -74,12 +81,18 @@ def jobs(design, seed, config):
                      "--flush", flush, "--seed", str(rng.randrange(2 ** 31)), "--block-index", str(index), *extra],
             "env": {"ZHEN_STUDY2_JOB": job_id},
         })
+    if design == "pilot":
+        # Before any block: the study contract with zhen as root (row 5 on the root scan, row 7). Name order puts
+        # it first; the runner runs jobs in name order.
+        out.insert(0, {"id": f"{design}-0000-contract-root", "arm": "testbed", "minutes": 20,
+                       "argv": ["v2/harness/contract.py", "--root"],
+                       "env": {"ZHEN_STUDY2_JOB": f"{design}-0000-contract-root"}})
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("design", choices=("phase1", "phase2", "dryrun"))
+    ap.add_argument("design", choices=("phase1", "phase2", "dryrun", "pilot"))
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
