@@ -144,6 +144,19 @@ class Conditions(unittest.TestCase):
         self.assertIn("p2.nmap.root.T2", ids(8))
 
 
+class RootContract(unittest.TestCase):
+    def test_root_rows_are_judged_and_carry_passed(self):
+        import contract as K
+        a = json.loads(fixture("4"))                     # an unprivileged scan: both root rows must fail
+        rows = K.judge_root(a, True)
+        self.assertEqual([r["row"] for r in rows], ["5r", "7"])
+        self.assertTrue(all(r["passed"] is False for r in rows))
+        a["run"]["engine"]["kind"] = "composite"
+        a["devices"][-1]["discovered_via"] = ["probe_reply", "arp_reply", "neighbor_resolved"]
+        self.assertTrue(all(r["passed"] for r in K.judge_root(a, True)))
+        self.assertFalse(K.judge_root(a, False)[1]["passed"])
+
+
 class Pilot(unittest.TestCase):
     def test_pilot_is_the_root_contract_then_one_block_per_dispersion(self):
         import generate as G

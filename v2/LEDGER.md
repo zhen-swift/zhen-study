@@ -303,3 +303,19 @@ Five jobs from `v2/jobs/pilot-675842771/` (seed drawn with `secrets`), ~4.2 h by
 ·  Evidence: `v2/jobs/pilot-675842771/`, this commit
 ·  Note, before any result: 0.8.1 as root sweeps ARP itself (`BPFSweep`), so the silent host may be reported as
 `arp_reply` rather than `neighbor_resolved`. If 5r fails that way, it goes to JC; the check is not reworded.
+
+## 2026-12-02 · S6 · root contract: the scans ran, the script fell over judging them
+What: `pilot-0000-contract-root` (10:45–10:47 `-0600`, repo `86e1d7a`) ran all ten scans, the root one included, then
+failed on `KeyError: 'passed'`: `judge_root` built its rows without the `passed` field. Fixed here, with a test
+(28 pass). The saved artifacts (`data/contract/g9-20261202-104547/`) judged read-only on the mini with the
+pinned code's `judge` and 5r/7 computed inline: rows 1, 1w, 1u, 1i, 2, 3, 4, 6, 8 ok (row 3's store-unchanged check
+could not be recomputed afterwards and was taken as true); row 5 unprivileged fails as deferred; **5r ok**: as root
+every one of the 10 responders is found and `neighbor_resolved` is present (r06 and r08); **7 ok**: engine
+`composite` (`darwin-composite`, capabilities arp_sweep, icmp_sweep, neighbor_table), the root store written
+where `ZHEN_HISTORY` named it (16,336 bytes), so the root line's `env_keep` works.
+Seen, not judged: as root, r06 (tcp-only) and r08 (silent) also carry `probe_reply`, though neither answers an ICMP
+echo, and r09/r10 carry no `arp_reply`. To be read against the pilot's captures before anything reports
+`discovered_via` for root runs; H3 is judged on addresses found, not on how.
+·  Evidence: the mini's `failed/pilot-0000-contract-root.log`, `data/contract/g9-20261202-104547/`
+·  Next: the contract re-runs with this commit as its own job once the pilot's four blocks are done (the repo is
+not re-pinned under a running block), so the gate's record is written by the script, not by hand.

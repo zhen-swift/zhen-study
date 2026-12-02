@@ -139,7 +139,7 @@ def judge_root(a7, root_store_written):
     hosts = [d for d in a7["devices"] if "local_interface" not in (d.get("discovered_via") or [])]
     vias = sorted({v for d in hosts for v in (d.get("discovered_via") or [])})
     engine = (a7["run"].get("engine") or {}).get("kind")
-    return [
+    rows = [
         {"row": "5r", "checks": [check("every host has discovered_via", True, all(d.get("discovered_via") for d in hosts)),
                                  check("neighbor_resolved among them (the silent host)", True,
                                        "neighbor_resolved" in vias)],
@@ -151,6 +151,9 @@ def judge_root(a7, root_store_written):
                                       root_store_written)],
          "note": f"engine: {a7['run'].get('engine')}"},
     ]
+    for r in rows:
+        r["passed"] = all(c["ok"] for c in r["checks"])
+    return rows
 
 
 def main():
