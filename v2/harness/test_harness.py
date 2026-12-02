@@ -61,6 +61,10 @@ class Parser(unittest.TestCase):
         self.assertTrue(any("--reach-percentile" in x for x in w))
         _, w = Z.parse(fixture("4"), flags=("--no-neighbor-watch",))
         self.assertTrue(any("watch" in x for x in w))
+        _, w = Z.parse(fixture("4"), flags=("--first-scan-wait", "2s"))   # scan 4 ran with 1.5 s
+        self.assertTrue(any("--first-scan-wait" in x for x in w))
+        _, w = Z.parse(fixture("4"), flags=("--first-scan-wait", "1500ms"))
+        self.assertEqual(w, [])
 
     def test_schema_and_version_drift_are_warnings(self):
         a = json.loads(fixture("4"))
@@ -114,6 +118,15 @@ class Conditions(unittest.TestCase):
             if c.tool == "zhen" and c.id != "p2.zhen.product":
                 self.assertEqual(c.flags[-2:], C.MATCHED, c.id)
         self.assertNotIn("--ipv6-window", C.BY_ID["p2.zhen.product"].flags)
+
+    def test_phase2_history_conditions_pass_the_frozen_values(self):
+        for cid in ("p2.zhen.default", "p2.zhen.first", "p2.zhen.root"):
+            flags = C.BY_ID[cid].flags
+            self.assertEqual(flags[flags.index("--reach-percentile") + 1], "0.97", cid)
+            self.assertEqual(flags[flags.index("--first-scan-wait") + 1], "2s", cid)
+        for cid in ("p2.zhen.learned", "p2.zhen.product"):
+            self.assertNotIn("--first-scan-wait", C.BY_ID[cid].flags, cid)
+            self.assertNotIn("--reach-percentile", C.BY_ID[cid].flags, cid)
 
     def test_phase1_is_reach_by_history_unprivileged(self):
         self.assertEqual(len(C.PHASE1), 9 * 2)

@@ -266,3 +266,20 @@ run, so the rule called a one-host-in-twenty difference distinct and picked P90 
 anything was committed, with paired per-block intervals, which is what the rule's wording meant. Both versions
 are described in the docstring.  ·  Evidence: `v2/phase1/`, `v2/figures/phase1/`, `v2/analysis/`
 ·  Next: S5, the freeze (`PROTOCOL-v2.md`).
+
+## 2026-12-02 · S5 · the freeze drafted
+What: `v2/PROTOCOL-v2.md`, on branch `study2`, for the freeze PR. Phase 2 and 3's history-policy zhen conditions pass
+`--reach-percentile 0.97 --first-scan-wait 2s` (`FROZEN_REACH` in `v2/harness/conditions.py`); `zhen.py` now warns
+when a run's `run.reach.first_scan_wait_millis` disagrees with `--first-scan-wait`, and the stub echoes both flags
+(26 tests pass under `/usr/bin/python3`). `p2.zhen.product` and `p2.zhen.learned` take neither. The root line in
+`REVIEW-PR.md` gains `Defaults:zhenstudy env_keep += "ZHEN_HISTORY"`, which the harness README already required and
+the template's command lacked (`visudo -c` parses it).  ·  Evidence: this commit
+·  Decision (JC, 2026-12-02, on phase 1's proposal): (1) keep P97; 0.90 and 0.99 stay reachable from the CLI as
+`--reach-percentile` (already in 0.8.1, no zhen change). (2) First-scan wait 2 s, as `--first-scan-wait 2s`, which
+takes any duration. (3) H7 restated against the eight responders that answer ICMP echo (R8), not made a root-run
+hypothesis.
+·  Decision (Claude, JC to overrule in the PR): H3 restated the same way, as parity on R8 with root's finds of r06
+and r08 reported, not tested; H7's threshold is phase 1's own sufficiency rule, P(all R8) ≥ 0.95; the predictions
+that H7 fails for the primed default at 50× and 500× and H8 fails at 1×–50× are written into the protocol before
+phase 2; one α family of six (H1, H2, H3, H8, R1, R3), Holm within each; phase 2's analysis script is committed
+before its first block.
