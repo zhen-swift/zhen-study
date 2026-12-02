@@ -103,6 +103,12 @@ def parse(stdout, *, privilege="user", flags=()):
         want = float(flags[flags.index("--reach-percentile") + 1])
         if abs(float(reach.get("percentile") or -1) - want) > 1e-9:
             warnings.append(f"--reach-percentile {want} but run.reach.percentile is {reach.get('percentile')!r}")
+    if "--first-scan-wait" in flags:
+        want = _millis(flags[flags.index("--first-scan-wait") + 1])
+        got = reach.get("first_scan_wait_millis")
+        if want is None or not isinstance(got, (int, float)) or abs(got - want) > 1e-6:
+            warnings.append(f"--first-scan-wait {flags[flags.index('--first-scan-wait') + 1]} but "
+                            f"run.reach.first_scan_wait_millis is {got!r}")
     if "--no-neighbor-watch" in flags and watch.get("enabled") is not False:
         warnings.append("--no-neighbor-watch but the watch is enabled")
 
@@ -132,6 +138,17 @@ def parse(stdout, *, privilege="user", flags=()):
         "degradations": a.get("degradations"),
     }
     return parsed, warnings
+
+
+def _millis(text):
+    """A flag's duration in milliseconds: `2s`, `1500ms`. None for anything else, which the check reports."""
+    for suffix, scale in (("ms", 1.0), ("s", 1000.0)):
+        if text.endswith(suffix):
+            try:
+                return float(text[: -len(suffix)]) * scale
+            except ValueError:
+                return None
+    return None
 
 
 def _ip_key(text):
@@ -167,6 +184,8 @@ def stub_artifact(addresses, *, privilege, flags):
     """
     window_off = "--ipv6-window" in flags and flags[flags.index("--ipv6-window") + 1] == "0"
     policy = flags[flags.index("--reach") + 1] if "--reach" in flags else "history"
+    first_wait = _millis(flags[flags.index("--first-scan-wait") + 1]) if "--first-scan-wait" in flags else 1500
+    percentile = float(flags[flags.index("--reach-percentile") + 1]) if "--reach-percentile" in flags else 0.97
     stage = {"stage": "discovery", "elapsed_millis": 1.0, "attempts": 3, "concurrency": 512, "probes_sent": 1,
              "replies_seen": 1, "hosts_found": len(addresses), "late_replies": 0,
              "retransmit_budget_millis": 25, "tail_budget_millis": 250}
@@ -176,9 +195,9 @@ def stub_artifact(addresses, *, privilege, flags):
                 "mode": "discovery_only", "outcome": "complete", "started_at": 0, "finished_at": 1,
                 "target": "stub", "timing": {"stages": [stage]}, "tool": {"name": "zhen", "version": TOOL_VERSION},
                 "reach": {"policy": policy if policy in ("learned", "history") else "fixed", "first_scan": False,
-                          "history_read": True, "history_samples": 1, "first_scan_wait_millis": 1500,
+                          "history_read": True, "history_samples": 1, "first_scan_wait_millis": first_wait,
                           "cap_millis": 5000, "known_network": True, "unexpected_cold": "learned",
-                          "expected_count": len(addresses), "paths": {}, "percentile": 0.97},
+                          "expected_count": len(addresses), "paths": {}, "percentile": percentile},
                 "neighbor_watch": {"enabled": "--no-neighbor-watch" not in flags, "mechanism": "poll",
                                    "poll_interval_millis": 25, "polls": 1, "largest_dump_bytes": 0, "resolved": 0},
                 "ipv6_window": {"policy": "off" if window_off else "sweep", "millis": 0 if window_off else 1.0}},

@@ -32,6 +32,10 @@ PRIMING_SCANS = 5
 ZHEN_BASE = ("scan", "--cidr", CIDR, "--iface", IFACE, "--discovery-only", "--json", "--quiet", "--no-color")
 #: Every zhen condition compared against nmap: `nmap -sn` on an IPv4 /24 sends nothing over IPv6 (PLAN.md).
 MATCHED = ("--ipv6-window", "0")
+#: The values phase 1 set, frozen in PROTOCOL-v2.md: the percentile kept at 0.97 (indistinguishable from 0.90 and
+#: 0.99 on the testbed) and the first-scan wait moved from 1.5 s to 2 s. Passed as flags, never by rebuild
+#: (PLAN.md, "Zero core changes"), on every zhen condition that uses the history policy, phases 2 and 3.
+FROZEN_REACH = ("--reach-percentile", "0.97", "--first-scan-wait", "2s")
 
 
 @dataclass(frozen=True)
@@ -107,13 +111,13 @@ def _nmap(privileged, template):
 
 
 PHASE2 = (
-    Condition(id="p2.zhen.default", phase=2, tool="zhen", privilege="user", flags=MATCHED, history=PRIMED,
+    Condition(id="p2.zhen.default", phase=2, tool="zhen", privilege="user", flags=(*FROZEN_REACH, *MATCHED), history=PRIMED,
               hypotheses=("H1", "H2", "H3", "H7", "H8"),
               purpose="the default, history primed, matched to nmap (IPv6 window 0)"),
-    Condition(id="p2.zhen.first", phase=2, tool="zhen", privilege="user", flags=MATCHED, history=EMPTY,
+    Condition(id="p2.zhen.first", phase=2, tool="zhen", privilege="user", flags=(*FROZEN_REACH, *MATCHED), history=EMPTY,
               hypotheses=("H1", "H7", "H8"),
               purpose="the default's first scan: empty history, matched"),
-    Condition(id="p2.zhen.root", phase=2, tool="zhen", privilege="root", flags=MATCHED, history=PRIMED,
+    Condition(id="p2.zhen.root", phase=2, tool="zhen", privilege="root", flags=(*FROZEN_REACH, *MATCHED), history=PRIMED,
               hypotheses=("H3",),
               purpose="the default as root, history primed, matched; H3's pair is p2.zhen.default",
               notes="Needs zhen's root line (S5) to keep ZHEN_HISTORY through sudo (env_keep), or the run reads "
@@ -125,7 +129,9 @@ PHASE2 = (
               notes="Empty history: study 1's binary had none."),
     Condition(id="p2.zhen.product", phase=2, tool="zhen", privilege="user", flags=(), history=PRIMED,
               purpose="the product default with its IPv6 window: the product's wall clock, outside the nmap "
-                      "comparison", expected_seconds=6.0),
+                      "comparison", expected_seconds=6.0,
+              notes="No flags: the binary as shipped, so its first-scan wait is 1.5 s, not FROZEN_REACH's 2 s. "
+                    "Primed, the store holds enough cold samples that the first-scan wait is not used."),
     *(_nmap(privileged, t) for privileged in (True, False) for t in ("T2", "T3", "T4", "T5")),
 )
 

@@ -1,2 +1,2 @@
 S5
-S4 done 2026-11-21: phase 1 report regenerates byte-identical (v2/phase1/REPORT.md). Next: S5, draft PROTOCOL-v2.md and open the freeze PR; JC merges, tags study2/protocol-frozen, adds zhen's root line.
+S5 drafted 2026-12-02: PROTOCOL-v2.md on branch study2 with JC's three decisions (P97, --first-scan-wait 2s, H7 on R8). Next: push study2 and open the freeze PR (REVIEW-PR.md); JC merges, tags study2/protocol-frozen, adds zhen's root line.

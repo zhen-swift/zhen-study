@@ -28,10 +28,11 @@ the PR has failed. Files are there for depth.
 9  WHAT MERGING DOES and the one command to run after it
 ```
 
-Section 9 ends with the command, ready to paste on the MacBook:
+Section 9 ends with the command, ready to paste on the MacBook. Its first line keeps `ZHEN_HISTORY` through
+`sudo`, without which a root run reads another store (`harness/README.md`, *Root*):
 
 ```bash
-ssh -t mini "printf 'zhenstudy ALL=(root) NOPASSWD: /usr/local/zhen-study2/zhen\\n' > /tmp/zhen-study2-zhen && sudo visudo -c -f /tmp/zhen-study2-zhen && sudo install -m 0440 -o root -g wheel /tmp/zhen-study2-zhen /etc/sudoers.d/zhen-study2-zhen"
+ssh -t mini "printf 'Defaults:zhenstudy env_keep += \"ZHEN_HISTORY\"\\nzhenstudy ALL=(root) NOPASSWD: /usr/local/zhen-study2/zhen\\n' > /tmp/zhen-study2-zhen && sudo visudo -c -f /tmp/zhen-study2-zhen && sudo install -m 0440 -o root -g wheel /tmp/zhen-study2-zhen /etc/sudoers.d/zhen-study2-zhen"
 ```
 
 **JC's responses:** review comments → revised in a MacBook session. **Merging** → the freeze: tag
