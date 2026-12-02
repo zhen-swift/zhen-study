@@ -1,2 +1,2 @@
-S5
-S5 drafted 2026-12-02: PROTOCOL-v2.md on branch study2 with JC's three decisions (P97, --first-scan-wait 2s, H7 on R8). Next: push study2 and open the freeze PR (REVIEW-PR.md); JC merges, tags study2/protocol-frozen, adds zhen's root line.
+S6
+S5 done 2026-12-02: protocol frozen (#2, 2636356, tag study2/protocol-frozen). Next: JC adds zhen's root line; then row 5 as root and the pilot (/study-run pilot).

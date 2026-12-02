@@ -283,3 +283,11 @@ and r08 reported, not tested; H7's threshold is phase 1's own sufficiency rule, 
 that H7 fails for the primed default at 50× and 500× and H8 fails at 1×–50× are written into the protocol before
 phase 2; one α family of six (H1, H2, H3, H8, R1, R3), Holm within each; phase 2's analysis script is committed
 before its first block.
+
+## 2026-12-02 · S5 · the freeze
+What: JC merged the freeze PR (zhen-swift/zhen-study#2) at 10:40 `-0600`, squashed to `2636356`; tagged
+`study2/protocol-frozen` (annotated, on `2636356`, pushed). `PROTOCOL-v2.md` is frozen from here; a change is an
+amendment in its section 10. A tested zhen-root-against-nmap-root claim was offered before the merge and not added; zhen root's times
+and recall are measured in every block and reported.  ·  Evidence: tag `study2/protocol-frozen`
+·  Next: JC adds zhen's root line (the PR's command); then the study contract's row 5 as root, and the pilot
+(`/study-run pilot`).
