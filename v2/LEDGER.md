@@ -319,3 +319,10 @@ echo, and r09/r10 carry no `arp_reply`. To be read against the pilot's captures 
 ·  Evidence: the mini's `failed/pilot-0000-contract-root.log`, `data/contract/g9-20261202-104547/`
 ·  Next: the contract re-runs with this commit as its own job once the pilot's four blocks are done (the repo is
 not re-pinned under a running block), so the gate's record is written by the script, not by hand.
+
+## 2026-12-02 · S6 · root contract re-run queued now
+What: on JC's word ("better to have all at hand"), the repo is re-pinned to this commit while the pilot's first block
+runs, instead of waiting for the four blocks. Safe: from `86e1d7a` only `contract.py`, its test and this ledger
+change; no block imports them and `runner.sh` is unchanged. `pilot-0000r-contract-root` (added by hand beside the
+generated jobs, same argv as `pilot-0000`; `design.json` unchanged) sorts before the remaining blocks, so it runs
+next. The running block keeps `86e1d7a` in its record; the blocks after it record this commit.
