@@ -135,6 +135,14 @@ class HostRecords(unittest.TestCase):
         self.assertIn("CPUSchedulingPolicy=idle", netbed2.IDLE_INHIBITOR)
         self.assertNotIn("CPUSchedulingPolicy=other", netbed2.IDLE_INHIBITOR)
 
+    def test_idle_stops_the_unit_apply_starts(self):
+        self.assertIn("--unit=netbed-spin", netbed2.IDLE_INHIBITOR)
+        self.assertIn("systemctl stop netbed-spin.service", netbed2.idle_script())
+
+    def test_idle_leaves_the_machines_running(self):
+        for word in ("limactl", "stop ", "delete", "poweroff", "shutdown", "tc ", "netns"):
+            self.assertNotIn(word, netbed2.idle_script().replace("systemctl stop", ""))
+
     def test_the_10_ms_artefact_is_caught(self):
         # d500.json of 2026-11-19: r07 calibrated to 89.87 ms for a 100 ms design.
         entries = [{"name": "r07", "designed_rtt_ms": 100.0, "netem_delay_ms": 89.8705},

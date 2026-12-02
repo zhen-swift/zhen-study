@@ -14,6 +14,9 @@
         parse; check what the run reports against what it was given
         append one validated record, fsync
 
+When the block ends, however it ends, the machines' spinners are stopped (`netbed2.py idle`) so the mini does not
+keep five cores busy between blocks; the next block's apply starts them again.
+
 It stops (exit 1, the job goes to `failed/`) rather than skip a condition: the testbed cannot be shaped, the
 binary is not the frozen one, the table cannot be flushed, a capture fails, `sudo -n` is refused, the machine
 stays hot. A run that went wrong in a way the record can carry (an unparseable artifact, a nonzero exit) is
@@ -373,5 +376,15 @@ def main(argv=None):
     return 0
 
 
+def idle_testbed():
+    """After a block, passed or failed: stop the machines' spinners (`netbed2.py idle`). The next block's `apply`
+    starts them again. Never changes the block's exit status."""
+    p = subprocess.run([sys.executable, str(NETBED2), "idle"], capture_output=True, text=True)
+    print(f"testbed idle (exit {p.returncode}): {' '.join((p.stdout or p.stderr).split())[-300:]}", flush=True)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    finally:
+        idle_testbed()

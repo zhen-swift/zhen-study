@@ -8,6 +8,7 @@ Runs on the Mac mini as a runner job (user `zhenstudy`, nobody logged in), from 
     python3 v2/testbed/netbed2.py configure --dispersion D    calibrate to ladder D, write d<D>.json
     python3 v2/testbed/netbed2.py apply --manifest d<D>.json  put a calibrated dispersion on the segment
     python3 v2/testbed/netbed2.py verify [--manifest d<D>.json]   S1's gate on what is applied now
+    python3 v2/testbed/netbed2.py idle                    stop the machines' spinners between blocks
 
 The mechanics are study 1's (`testbed/netbed.py`, `testbed/verify_gate.py`), imported and not edited: study 1's
 instrument stays as it was measured. What is new here is the ladder per dispersion (`ladder.py`), the cold
@@ -298,6 +299,33 @@ def cmd_rebuild(args):
         applied.unlink()  # nothing is applied to machines that no longer exist
     args.only = None
     cmd_up(args)
+
+
+def idle_script():
+    """What `idle` runs in each machine: stop the spinner unit that `apply` starts (IDLE_INHIBITOR)."""
+    return "systemctl stop netbed-spin.service 2>/dev/null || true; systemctl is-active netbed-spin.service || true"
+
+
+def cmd_idle(args):
+    """Let the machines' CPUs sleep while no block runs.
+
+    The spinner exists for the scans: a sleeping guest CPU wakes late and netem's timers with it (S1 attempt 2). Between
+    blocks nothing is measured, and five spinners left on keep five of the mini's cores busy around the clock: from
+    2026-11-23 to 2026-12-02 they ran with the queue empty, and the pilot's first blocks stopped on thermal pressure.
+    Every block starts with `apply`, which starts the spinner afresh (`prepare_machine`), so a block sees the same
+    machine whether the spinner ran between blocks or not. The machines and what is applied to them stay as they are.
+    """
+    stopped = {}
+    for name in machine_names():
+        status = netbed.vm_status(name)
+        if status != "Running":
+            stopped[name] = f"not running ({status or 'absent'})"
+            continue
+        lines = (netbed.guest(name, idle_script(), check=False).stdout or "").strip().splitlines()
+        stopped[name] = lines[-1] if lines else "?"
+    for name, state in stopped.items():
+        print(f"  {name}: spinner {state}", flush=True)
+    return 0 if all(v == "inactive" or v.startswith("not running") for v in stopped.values()) else 1
 
 
 # --------------------------------------------------------------------------------
@@ -630,6 +658,7 @@ def main():
     p = sub.add_parser("verify")
     p.add_argument("--manifest", help="refuse unless this manifest is the one applied")
     p.set_defaults(fn=cmd_verify)
+    sub.add_parser("idle").set_defaults(fn=cmd_idle)
     args = ap.parse_args()
     leave_background()
     return args.fn(args) or 0

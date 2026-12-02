@@ -326,3 +326,22 @@ runs, instead of waiting for the four blocks. Safe: from `86e1d7a` only `contrac
 change; no block imports them and `runner.sh` is unchanged. `pilot-0000r-contract-root` (added by hand beside the
 generated jobs, same argv as `pilot-0000`; `design.json` unchanged) sorts before the remaining blocks, so it runs
 next. The running block keeps `86e1d7a` in its record; the blocks after it record this commit.
+
+## 2026-12-02 · S6 · root contract passes; two pilot blocks stopped by thermal pressure; spinners idle between blocks
+What: `pilot-0000r-contract-root` (11:03–11:05 `-0600`, repo `8f1249c`) ended clean, written by the script:
+G9 rows 1, 1w, 1u, 1i, 2, 3, 4, 6, 8, 5r, 7 met (`data/contract/g9-20261202-110333/contract.json`).
+`pilot-0001` (d5) and `pilot-0002` (d50, ended 11:21) each primed, then stopped on the harness's own rule: macOS
+thermal pressure 2 ("heavy") for 900 s, so no timed run was taken. Phase 1 read 0 in all 1440 runs. At 13:24 the
+level was still 2, load 5.9: the five testbed machines at 98–100 % of a core each, their spinners left on since
+about 2026-11-23 with the queue mostly empty, plus the console session `jc-mini` (logged in since 2026-11-24,
+against RUN.md's "nobody logged in") playing the Aerial wallpaper (~20 % of a core with WindowServer and the video
+decoder). Screen sharing is on but idle. The runner was paused at 11:05. The thermal rule is unchanged.
+·  Change (JC: "then do it"): `netbed2.py idle` stops each machine's spinner unit (`netbed-spin.service`); the
+machines, their namespaces and shaping stay. `run_block.py` calls it when a block ends, however it ends. Every block
+already begins with `apply`, which restarts the spinner (`prepare_machine`, as in phase 1), so what a block measures
+is unchanged; between blocks the guest CPUs may sleep, which nothing measures. Tests 22 + 28 pass.
+·  Jobs: `pilot-0000s-testbed-idle` now, to cool the mini; then `pilot-0001r` and `pilot-0002r`, same argv and seeds,
+block ids suffixed `r1` so they do not reuse the failed attempts' priming stores. The failed attempts' block records
+and stores stay in `data/pilot/` and are never analysed. The pilot resumes once thermal pressure reads 0.
+·  JC: set the mini's wallpaper to a still picture (a scripted switch timed out, likely on an Automation prompt at
+the console), AC on.
