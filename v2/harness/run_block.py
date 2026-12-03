@@ -8,14 +8,16 @@
     prime one history store: five scans, the table flushed before each      (if a primed condition runs)
     flush the neighbour table                                                (per block, or before every run)
     for condition in shuffled(conditions):
-        cooldown; wait out thermal pressure
+        cooldown; wait out thermal pressure (spinners off)
+        start the testbed's spinners; warm up SPIN_WARMUP seconds
         give the run its own history store: absent (empty) or a copy of the primed one
-        start the capture; run, timed here; stop the capture
+        start the capture; run, timed here; stop the capture; stop the spinners
         parse; check what the run reports against what it was given
         append one validated record, fsync
 
-When the block ends, however it ends, the machines' spinners are stopped (`netbed2.py idle`) so the mini does not
-keep five cores busy between blocks; the next block's apply starts them again.
+The testbed's spinners (one busy guest CPU per machine, so netem's timers never wait on a sleeping CPU) run only
+from `apply` through priming and around each timed run, never while nothing is measured: run through whole blocks,
+they took the mini to thermal pressure 4 (2026-12-02). When the block ends, however it ends, they are stopped.
 
 It stops (exit 1, the job goes to `failed/`) rather than skip a condition: the testbed cannot be shaped, the
 binary is not the frozen one, the table cannot be flushed, a capture fails, `sudo -n` is refused, the machine
@@ -64,6 +66,10 @@ ARP = "/usr/sbin/arp"
 THERMAL_KEY = "com.apple.system.thermalpressurelevel"
 THERMAL_MAX_WAIT = 900.0
 THERMAL_POLL = 15.0
+#: Seconds the testbed's spinners run before a timed run starts. They run only around timed runs (2026-12-02: left on
+#: through whole blocks, the mini reached thermal pressure 4 within minutes); `verify --fresh-spinner` checks this
+#: warm-up against S1's gate.
+SPIN_WARMUP = 10.0
 
 
 def now_iso():
@@ -143,6 +149,17 @@ def flush():
         raise SystemExit(f"the neighbour table could not be flushed: {p.stderr.strip()[:200]}")
     return {"argv": ["sudo", "-n", ARP, "-a", "-d"], "entries_before": before, "entries_after": after,
             "at_unix": time.time()}
+
+
+def spinners(on):
+    """`netbed2.py spin` or `idle`: every machine's spinner on or off, nothing else touched. A spinner that will not
+    start stops the block: the run would be measured on a testbed S1 never verified."""
+    started = time.monotonic()
+    p = subprocess.run([sys.executable, str(NETBED2), "spin" if on else "idle"], capture_output=True, text=True)
+    rec = {"on": on, "exit_status": p.returncode, "seconds": round(time.monotonic() - started, 1), "at_unix": time.time()}
+    if on and p.returncode != 0:
+        raise SystemExit(f"netbed2 spin failed ({p.returncode}): {(p.stderr or p.stdout).strip()[-300:]}")
+    return rec
 
 
 def load_manifest(d):
@@ -288,15 +305,19 @@ def main(argv=None):
     if any(c.history == C.PRIMED for c in order):
         primed = prime(stores / "primed.ndjson", env_base, log)
     first_flush = flush()
+    rested = spinners(False)  # on since `apply`; from here they run only around each timed run
     R.append(out, {**common, "kind": "block", "written_at": now_iso(), "seed": args.seed,
                    "block_index": args.block_index, "dispersion": args.dispersion, "flush_policy": args.flush,
                    "order": [c.id for c in order], "manifest": manifest, "provenance": prov, "priming": primed,
-                   "testbed_apply": applied, "flush_at_start": first_flush})
+                   "testbed_apply": applied, "flush_at_start": first_flush,
+                   "spinners": {"policy": "per_run", "warmup_seconds": SPIN_WARMUP, "off_after_priming": rested}})
 
     for index, cond in enumerate(order):
         if index:
             time.sleep(args.cooldown)
-        thermal = wait_cool()
+        thermal = wait_cool()  # with the spinners off, so the machine can cool while it waits
+        spin_on = spinners(True)
+        time.sleep(SPIN_WARMUP)
         f = flush() if (args.flush == "run" and index) else None
         cache_state = "cold" if (index == 0 or args.flush == "run") else "warm"
         run_id = f"{args.block}-{index:02d}-{uuid.uuid4().hex[:8]}"
@@ -329,6 +350,7 @@ def main(argv=None):
                 nm = study1_runners.run_nmap(argv, raw_dir=raw, run_id=run_id, xml_path=xml)
         finally:
             capture_record = cap.stop()
+        spinner = {"on": spin_on, "warmup_seconds": SPIN_WARMUP, "off": spinners(False)}
         if capture_record["status"] != "ok":
             raise SystemExit(f"capture failed for {run_id}: {capture_record.get('error')}")
         capture_record["sha256"] = sha256(capture_record["path"])
@@ -360,7 +382,7 @@ def main(argv=None):
         rec = {**common, "kind": "run", "written_at": now_iso(), "run_id": run_id, "index": index,
                "dispersion": args.dispersion, "flush_policy": args.flush,
                "condition": cond.as_record(), "argv": argv, "env": {k: v for k, v in env.items() if k == "ZHEN_HISTORY"},
-               "cache_state": cache_state, "history": history, "thermal": thermal, "flush": f,
+               "cache_state": cache_state, "history": history, "thermal": thermal, "flush": f, "spinner": spinner,
                "exit_status": code, "wall_clock_seconds": float(secs), "wall_clock_source": "harness_monotonic",
                "started_at_unix": float(t0), "finished_at_unix": float(t1),
                "binary_sha256": sha256(C.ZHEN) if cond.tool == "zhen" else None,

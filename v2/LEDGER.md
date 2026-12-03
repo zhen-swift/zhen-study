@@ -358,3 +358,23 @@ the same machines and spinners, on the same macOS (27.2.1, installed 2026-11-18)
 ·  Watcher error (mine): the poll meant to stop at the first failure read nothing under zsh (no word splitting) and
 ran to its 6-hour limit; the failures were seen at 21:15, not 15:33.
 ·  Next: JC checks the mini physically (fan audible under load, vents, enclosure, anything on top or beside it).
+
+## 2026-12-03 · S6 · code audit; the testbed's spinners run only around timed runs ("chunks")
+Audit (JC: "I really don't think this is physical"): no code path adds host load beyond the design. Each testbed
+machine has one virtual CPU, so the five can never take more than five host cores; captures stop in a `finally`;
+nmap and zhen are waited child processes with timeouts; `apply` replaces the spinner and listeners rather than
+adding to them. Phase 1 ran the same five spinners for 4.5 h (2026-11-19 17:46–22:18, 80 blocks, 1440 runs) with no
+thermal wait at all; it ran only unprivileged zhen (1–3 s scans). Phase 2's blocks add nmap T2–T5 and zhen as root:
+longer blocks, the same five cores. Found: `wait_cool` waited with the spinners on, so a block could not cool while
+it waited.
+Change (JC: "go for chunks first"): `netbed2.py spin` starts every machine's spinner (IDLE_INHIBITOR, as `apply`
+does, nothing else touched), `idle` stops it, both on all machines at once. `run_block.py`: spinners on from
+`apply` through priming, then off; per run: wait for thermal 0 (spinners off), `spin`, 10 s warm-up
+(`SPIN_WARMUP`), flush, capture, run, `idle`. Each run record carries `spinner` (on, warm-up, off); `record.py`
+rejects a run whose spinner did not start. Phase 1 ran with the spinners on throughout; phase 2 runs with them on
+for each run plus 10 s: a difference in the apparatus between phases, to be named in the paper.
+Check before the pilot: `netbed2.py verify --fresh-spinner 10` on d500 (it holds the 1 ms responder, the one a
+late-waking CPU moves most): spinners off 60 s so every guest CPU sleeps, on, 10 s, then S1's gate unchanged
+(±10 %). Pass: the four blocks are queued as `pilot-0020`–`0023` (block ids suffixed `c1`, same seeds). Fail: the
+warm-up is not enough, and that goes to JC before anything else.
+·  Tests: 23 testbed + 30 harness pass.

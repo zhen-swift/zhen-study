@@ -1,0 +1,16 @@
+{
+ "id": "pilot-0011-testbed-verify-d500-fresh",
+ "arm": "testbed",
+ "minutes": 30,
+ "argv": [
+  "v2/testbed/netbed2.py",
+  "verify",
+  "--manifest",
+  "d500.json",
+  "--fresh-spinner",
+  "10"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "pilot-0011-testbed-verify-d500-fresh"
+ }
+}

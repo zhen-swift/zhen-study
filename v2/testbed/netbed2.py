@@ -7,8 +7,9 @@ Runs on the Mac mini as a runner job (user `zhenstudy`, nobody logged in), from 
     python3 v2/testbed/netbed2.py rebuild                 delete every machine, then `up`
     python3 v2/testbed/netbed2.py configure --dispersion D    calibrate to ladder D, write d<D>.json
     python3 v2/testbed/netbed2.py apply --manifest d<D>.json  put a calibrated dispersion on the segment
-    python3 v2/testbed/netbed2.py verify [--manifest d<D>.json]   S1's gate on what is applied now
-    python3 v2/testbed/netbed2.py idle                    stop the machines' spinners between blocks
+    python3 v2/testbed/netbed2.py verify [--manifest d<D>.json] [--fresh-spinner S]   S1's gate on what is applied now
+    python3 v2/testbed/netbed2.py idle                    stop the machines' spinners (nothing is measured)
+    python3 v2/testbed/netbed2.py spin                    start them again (run_block, before each timed run)
 
 The mechanics are study 1's (`testbed/netbed.py`, `testbed/verify_gate.py`), imported and not edited: study 1's
 instrument stays as it was measured. What is new here is the ladder per dispersion (`ladder.py`), the cold
@@ -71,6 +72,8 @@ BACKGROUND_PRIORITY = 4
 IDLE_INHIBITOR = netbed.IDLE_INHIBITOR.replace("CPUSchedulingPolicy=other", "CPUSchedulingPolicy=idle")
 assert IDLE_INHIBITOR != netbed.IDLE_INHIBITOR, "study 1's spinner changed shape; check netbed.IDLE_INHIBITOR"
 GUEST_CPUS = 1
+#: `verify --fresh-spinner`: how long the spinners stay off first, so every guest CPU has gone to sleep.
+FRESH_REST_SECONDS = 60.0
 
 
 def now_iso():
@@ -306,26 +309,45 @@ def idle_script():
     return "systemctl stop netbed-spin.service 2>/dev/null || true; systemctl is-active netbed-spin.service || true"
 
 
-def cmd_idle(args):
-    """Let the machines' CPUs sleep while no block runs.
+def set_spinners(on):
+    """Start (IDLE_INHIBITOR, as `apply` does) or stop every running machine's spinner, all machines at once.
+    Returns {machine: systemd state, or "not running (...)"}."""
+    from concurrent.futures import ThreadPoolExecutor
 
-    The spinner exists for the scans: a sleeping guest CPU wakes late and netem's timers with it (S1 attempt 2). Between
-    blocks nothing is measured, and five spinners left on keep five of the mini's cores busy around the clock: from
-    2026-11-23 to 2026-12-02 they ran with the queue empty, and the pilot's first blocks stopped on thermal pressure.
-    Every block starts with `apply`, which starts the spinner afresh (`prepare_machine`), so a block sees the same
-    machine whether the spinner ran between blocks or not. The machines and what is applied to them stay as they are.
-    """
-    stopped = {}
-    for name in machine_names():
+    def one(name):
         status = netbed.vm_status(name)
         if status != "Running":
-            stopped[name] = f"not running ({status or 'absent'})"
-            continue
-        lines = (netbed.guest(name, idle_script(), check=False).stdout or "").strip().splitlines()
-        stopped[name] = lines[-1] if lines else "?"
-    for name, state in stopped.items():
+            return f"not running ({status or 'absent'})"
+        lines = (netbed.guest(name, IDLE_INHIBITOR if on else idle_script(), check=False).stdout or "").strip()
+        return lines.splitlines()[-1] if lines else "?"
+
+    names = machine_names()
+    with ThreadPoolExecutor(len(names)) as pool:
+        return dict(zip(names, pool.map(one, names)))
+
+
+def report_spinners(states, want):
+    for name, state in states.items():
         print(f"  {name}: spinner {state}", flush=True)
-    return 0 if all(v == "inactive" or v.startswith("not running") for v in stopped.values()) else 1
+    return 0 if all(v == want or v.startswith("not running") for v in states.values()) else 1
+
+
+def cmd_idle(args):
+    """Let the machines' CPUs sleep while nothing is measured.
+
+    The spinner exists for the scans: a sleeping guest CPU wakes late and netem's timers with it (S1 attempt 2). While
+    nothing is measured, five spinners keep five of the mini's cores busy: from 2026-11-23 to 2026-12-02 they ran with
+    the queue empty, and on 2026-12-02 the pilot's blocks stopped on thermal pressure, up to level 4. `run_block`
+    therefore runs them only around each timed run (`spin`, a warm-up, the run, `idle`). The machines, their
+    namespaces and their shaping stay as they are.
+    """
+    return report_spinners(set_spinners(False), "inactive")
+
+
+def cmd_spin(args):
+    """Start every running machine's spinner (as `apply` does, without touching namespaces or shaping)."""
+    require_foreground()
+    return report_spinners(set_spinners(True), "active")
 
 
 # --------------------------------------------------------------------------------
@@ -606,6 +628,19 @@ def cmd_verify(args):
     d, responders = applied["dispersion"], applied["responders"]
     require_foreground()
 
+    fresh = None
+    if args.fresh_spinner is not None:
+        # The regime run_block measures in: spinners off while nothing is measured, started `warm-up` seconds before
+        # a run. Off long enough for the guest CPUs to sleep, then on, then the same gate as ever.
+        off = set_spinners(False)
+        time.sleep(FRESH_REST_SECONDS)
+        on = set_spinners(True)
+        if any(v != "active" for v in on.values()):
+            raise SystemExit(f"spinners did not start: {on}")
+        time.sleep(args.fresh_spinner)
+        fresh = {"rest_seconds": FRESH_REST_SECONDS, "warmup_seconds": args.fresh_spinner, "off": off, "on": on}
+        print(f"fresh spinners: off {FRESH_REST_SECONDS:.0f}s, on, warm-up {args.fresh_spinner:g}s", flush=True)
+
     cold = {r["name"]: cold_first_contact(r, r["address"]) for r in responders}
     runs = []
     for i in range(1, VERIFY_RUNS + 1):
@@ -629,7 +664,7 @@ def cmd_verify(args):
     result = {"schema_version": 1, "gate": "study 2 S1", **segment_header(d),
               "manifest": applied["manifest"], "manifest_sha256": applied["manifest_sha256"],
               "applied_at": applied["applied_at"], "runs": VERIFY_RUNS, "probes_per_run": VERIFY_PROBES,
-              "tolerance_percent": TOLERANCE_PERCENT, "worst_error_percent": worst,
+              "tolerance_percent": TOLERANCE_PERCENT, "worst_error_percent": worst, "fresh_spinner": fresh,
               "cold_first_contact": cold, "measurements": runs, "neighbour_table": mac_rows,
               "neighbour_table_source": table_source, "provenance": provenance(), "failures": failures, "passed": not failures}
     write_json(OUT / f"verify-d{d}-{stamp()}.json", result)
@@ -657,8 +692,11 @@ def main():
     p.set_defaults(fn=cmd_apply)
     p = sub.add_parser("verify")
     p.add_argument("--manifest", help="refuse unless this manifest is the one applied")
+    p.add_argument("--fresh-spinner", type=float, metavar="SECONDS",
+                   help="stop the spinners, let the CPUs sleep, start them, wait SECONDS, then measure")
     p.set_defaults(fn=cmd_verify)
     sub.add_parser("idle").set_defaults(fn=cmd_idle)
+    sub.add_parser("spin").set_defaults(fn=cmd_spin)
     args = ap.parse_args()
     leave_background()
     return args.fn(args) or 0

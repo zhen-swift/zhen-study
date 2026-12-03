@@ -78,6 +78,12 @@ def validate(r):
             problems.append("unparseable output without an exclusion")
         if r.get("stubbed") and not r.get("dry_run"):
             problems.append("a stubbed run outside a dry run")
+        if "spinner" in r:  # from 2026-12-03 the testbed's spinners run only around each timed run
+            sp = r.get("spinner") or {}
+            if (sp.get("on") or {}).get("exit_status") != 0:
+                problems.append("the testbed's spinners were not started for this run")
+            if not isinstance(sp.get("warmup_seconds"), (int, float)) or sp["warmup_seconds"] <= 0:
+                problems.append("no spinner warm-up before this run")
         if c.get("tool") == "zhen" and r.get("exit_status") == 0 and "ZHEN_HISTORY" not in (r.get("env") or {}):
             problems.append("a zhen run without its own ZHEN_HISTORY")
         cap = r.get("capture") or {}

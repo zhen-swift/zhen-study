@@ -139,6 +139,16 @@ class HostRecords(unittest.TestCase):
         self.assertIn("--unit=netbed-spin", netbed2.IDLE_INHIBITOR)
         self.assertIn("systemctl stop netbed-spin.service", netbed2.idle_script())
 
+    def test_spin_and_idle_are_commands_and_verify_takes_a_fresh_spinner(self):
+        import contextlib, io
+        for argv in (["spin", "--help"], ["idle", "--help"], ["verify", "--help"]):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                sys.argv = ["netbed2.py", *argv]
+                netbed2.main()
+        self.assertIn("--fresh-spinner", out.getvalue())
+        self.assertGreaterEqual(netbed2.FRESH_REST_SECONDS, 30)
+
     def test_idle_leaves_the_machines_running(self):
         for word in ("limactl", "stop ", "delete", "poweroff", "shutdown", "tc ", "netns"):
             self.assertNotIn(word, netbed2.idle_script().replace("systemctl stop", ""))

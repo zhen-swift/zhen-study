@@ -1,0 +1,14 @@
+{
+ "id": "pilot-0010-testbed-apply-d500",
+ "arm": "testbed",
+ "minutes": 10,
+ "argv": [
+  "v2/testbed/netbed2.py",
+  "apply",
+  "--manifest",
+  "d500.json"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "pilot-0010-testbed-apply-d500"
+ }
+}

@@ -200,6 +200,24 @@ class Records(unittest.TestCase):
         self.assertIn("capture 'failed'", R.validate(self.run_record(capture={"status": "failed"})))
         self.assertIn("wall_clock_seconds is int", R.validate(self.run_record(wall_clock_seconds=1)))
 
+    def test_spinner_record(self):
+        ok = {"on": {"on": True, "exit_status": 0}, "warmup_seconds": 10.0, "off": {"on": False, "exit_status": 0}}
+        self.assertEqual(R.validate(self.run_record(spinner=ok)), [])
+        self.assertIn("the testbed's spinners were not started for this run",
+                      R.validate(self.run_record(spinner=dict(ok, on={"on": True, "exit_status": 1}))))
+        self.assertIn("no spinner warm-up before this run", R.validate(self.run_record(spinner=dict(ok, warmup_seconds=0))))
+
+    def test_spinners_run_only_around_runs(self):
+        import inspect
+        import run_block
+        src = inspect.getsource(run_block.main)
+        # off after priming; per run: wait cool (off), on, warm-up, flush, run, off
+        order = [src.index(s) for s in ("rested = spinners(False)", "thermal = wait_cool()", "spin_on = spinners(True)",
+                                        "time.sleep(SPIN_WARMUP)", "f = flush()", "cap.start()",
+                                        "\"off\": spinners(False)")]
+        self.assertEqual(order, sorted(order))
+        self.assertGreater(run_block.SPIN_WARMUP, 0)
+
     def test_append_refuses_invalid(self):
         with self.assertRaises(ValueError):
             R.append(Path("/nonexistent/never-written.ndjson"), self.run_record(kind="nonsense"))
