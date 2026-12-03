@@ -345,3 +345,16 @@ block ids suffixed `r1` so they do not reuse the failed attempts' priming stores
 and stores stay in `data/pilot/` and are never analysed. The pilot resumes once thermal pressure reads 0.
 ·  JC: set the mini's wallpaper to a still picture (a scripted switch timed out, likely on an Automation prompt at
 the console), AC on.
+
+## 2026-12-02 · S6 · the pilot's four blocks stopped by thermal pressure again
+What: the mini read thermal 0 from 15:02 to 15:12 with the spinners idle; the four blocks were queued at 15:13
+(repo `0ac9c61`). `pilot-0001r` (d5) primed and took 9 timed runs at level 0 (15:14:22–15:18:41), then waited 900 s
+and stopped at **level 4**; `pilot-0002r` (d50), `pilot-0003` (d500) and `pilot-0004` (d1) each primed and stopped
+at level 2 (ended 15:50, 16:06, 16:22). After each, `netbed2.py idle` ran; at 21:15 the level was 0, load 0.8.
+From level 0 to heavy within ~5 minutes of five busy guest CPUs plus scans; phase 1 took 1440 runs at level 0 with
+the same machines and spinners, on the same macOS (27.2.1, installed 2026-11-18). The mini last booted ~2026-11-23.
+·  Found: `wait_cool` waits with the spinners still running, so a block cannot cool while it waits. Not changed yet.
+·  The 9 runs of `p2-d5-run-000-pilot675842771r1` are in `data/pilot/` and are never analysed.
+·  Watcher error (mine): the poll meant to stop at the first failure read nothing under zsh (no word splitting) and
+ran to its 6-hour limit; the failures were seen at 21:15, not 15:33.
+·  Next: JC checks the mini physically (fan audible under load, vents, enclosure, anything on top or beside it).
