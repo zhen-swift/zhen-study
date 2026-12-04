@@ -1,0 +1,12 @@
+{
+ "id": "pilot-0013-testbed-up",
+ "arm": "testbed",
+ "minutes": 30,
+ "argv": [
+  "v2/testbed/netbed2.py",
+  "up"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "pilot-0013-testbed-up"
+ }
+}
