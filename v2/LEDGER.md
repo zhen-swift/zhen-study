@@ -416,3 +416,28 @@ output); restored from git. 56 new files held hardware addresses (the VMs', and 
 history stores): `privacy.py --rewrite` hashed the VMs' and redacted the host's. Rescan of all 307 new or changed
 files: no hardware address, no address in the home network.
 ·  Evidence: `v2/data/pilot/`, `v2/runs/pilot-*`, `v2/runs/failed/pilot-*`
+
+## 2026-12-04 · S6 · the pilot's gate is met
+What: PROTOCOL-v2 §6, judged on the four finished blocks (`…c1`: d1, d5, d50, d500, flush per run; 52 runs, 13
+conditions × 4). The stopped `…r1` and first-attempt rows are not used.
+1. Root contract, row 5 (`neighbor_resolved`) as root: passed, `pilot-0000r-contract-root` (2026-12-02).
+2. The pilot:
+   - **ARP from the scanner, from the capture:** every request in the four `p2.zhen.root` pcaps (read with tcpdump
+     on the mini, not from the artifact) has sender 192.168.64.1, the mini on bridge100: 1012, 1004, 1000, 996.
+     The unprivileged default sends 253 (the kernel resolving what zhen pings), so root's own sweep is the other ~750.
+   - **Primed root read its store:** `history_samples` 45, 44, 44, 44; `ZHEN_HISTORY` reached it through `sudo`.
+   - **Flags honoured:** every `FROZEN_REACH` run (default, first, root at all four) reports `percentile` 0.97 and
+     `first_scan_wait_millis` 2000; `p2.zhen.first` reports `first_scan: true` (history 0) at all four.
+     `p2.zhen.product` reports 1500, the shipped default, as it should.
+   - **`check.py --blocks c1`:** 4 blocks, 52 runs, 0 excluded, 0 problems and warnings.
+**Gate met.** The pilot's records never enter the analysis.
+Also checked (open since 2026-12-02): root's `discovered_via` for r06 and r08 is `arp_reply`, `neighbor_resolved`,
+`neighbor_table` at all four, never `probe_reply`, and the captures agree: no ICMP echo reply from .7 or .9, ARP
+replies from both.
+Seen, not a gate item: `p2.zhen.learned` found 0 at 1×. Not a fault. netem delays ARP as well as ICMP: the first ARP
+reply in every pilot capture came 500.0–500.2 ms after the first request at 1× (all ten at 500 ms), 100, 10 and 1 ms
+at 5×, 50×, 500× (nmap T2 root a little later at three). Learned mode with empty history stops at ~370 ms, before
+any reply exists at 1×. It is descriptive and its bridge to study 1 is at 500×, where it found 6.
+·  Evidence: `v2/data/pilot/phase2/runs.ndjson` (`…c1`), captures on the mini under `captures/phase2/*c1/`
+·  Before phase 2 (JC): spinners per run (the pilot, decided while the fan was stopped) or continuous (phase 1).
+   Then `v2/analysis/phase2.py` on these records, committed before phase 2's first block.

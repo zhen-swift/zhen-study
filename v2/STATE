@@ -1,2 +1,2 @@
 S6
-S6 pilot queued 2026-12-02 (v2/jobs/pilot-675842771, root contract first). Gate: PROTOCOL-v2.md section 6. Next: /study-sync after it ends, judge the gate, write v2/analysis/phase2.py on the pilot records.
+S6 pilot gate met 2026-12-04 (LEDGER). Next: JC decides spinners per run vs continuous for phase 2; write v2/analysis/phase2.py on the pilot records and commit it before /study-run phase2.
