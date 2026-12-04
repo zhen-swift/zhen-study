@@ -1,0 +1,12 @@
+{
+ "id": "pilot-0000-contract-root",
+ "arm": "testbed",
+ "minutes": 20,
+ "argv": [
+  "v2/harness/contract.py",
+  "--root"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "pilot-0000-contract-root"
+ }
+}

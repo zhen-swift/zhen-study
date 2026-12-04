@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "what": "the testbed segment as it is now",
- "applied_at": "2026-11-19T22:16:06-0600",
+ "applied_at": "2026-12-04T09:14:40-0600",
  "dispersion": 1,
  "manifest": "d1.json",
  "manifest_sha256": "737306cc812008604393c9a45f356ce85160798d41785fb23625a745a2d2b158",

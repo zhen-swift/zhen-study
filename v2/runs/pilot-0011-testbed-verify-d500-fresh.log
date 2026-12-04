@@ -1,0 +1,41 @@
+fresh spinners: off 60s, on, warm-up 10s
+
+run 1 of 3
+  r01  192.168.64.2    designed     1.0 ms  p50     0.993 (-0.70%)
+  r02  192.168.64.3    designed     1.0 ms  p50     1.045 (+4.50%)
+  r03  192.168.64.4    designed     5.0 ms  p50     4.972 (-0.56%)
+  r04  192.168.64.5    designed     5.0 ms  p50     4.965 (-0.70%)
+  r05  192.168.64.6    designed    25.0 ms  p50    24.960 (-0.16%)
+  r06  192.168.64.7    designed    25.0 ms  p50    24.981 (-0.07%)
+  r07  192.168.64.8    designed   100.0 ms  p50    99.952 (-0.05%)
+  r08  192.168.64.9    designed   100.0 ms  answers nothing
+  r09  192.168.64.10   designed   500.0 ms  p50   500.024 (+0.01%)
+  r10  192.168.64.11   designed   500.0 ms  p50   500.006 (+0.00%)
+
+run 2 of 3
+  r01  192.168.64.2    designed     1.0 ms  p50     0.977 (-2.30%)
+  r02  192.168.64.3    designed     1.0 ms  p50     0.977 (-2.30%)
+  r03  192.168.64.4    designed     5.0 ms  p50     4.957 (-0.86%)
+  r04  192.168.64.5    designed     5.0 ms  p50     4.962 (-0.76%)
+  r05  192.168.64.6    designed    25.0 ms  p50    24.956 (-0.18%)
+  r06  192.168.64.7    designed    25.0 ms  p50    24.986 (-0.06%)
+  r07  192.168.64.8    designed   100.0 ms  p50    99.966 (-0.03%)
+  r08  192.168.64.9    designed   100.0 ms  answers nothing
+  r09  192.168.64.10   designed   500.0 ms  p50   499.996 (-0.00%)
+  r10  192.168.64.11   designed   500.0 ms  p50   500.023 (+0.01%)
+
+run 3 of 3
+  r01  192.168.64.2    designed     1.0 ms  p50     1.001 (+0.10%)
+  r02  192.168.64.3    designed     1.0 ms  p50     0.992 (-0.80%)
+  r03  192.168.64.4    designed     5.0 ms  p50     4.981 (-0.38%)
+  r04  192.168.64.5    designed     5.0 ms  p50     4.983 (-0.34%)
+  r05  192.168.64.6    designed    25.0 ms  p50    24.972 (-0.11%)
+  r06  192.168.64.7    designed    25.0 ms  p50    24.981 (-0.07%)
+  r07  192.168.64.8    designed   100.0 ms  p50    99.967 (-0.03%)
+  r08  192.168.64.9    designed   100.0 ms  answers nothing
+  r09  192.168.64.10   designed   500.0 ms  p50   499.998 (-0.00%)
+  r10  192.168.64.11   designed   500.0 ms  p50   499.998 (-0.00%)
+wrote /Users/Shared/zhen-study2/data/testbed/verify-d500-20261204-071241.json
+
+worst error 4.5% (tolerance 10.0%)
+S1 gate met for d=500

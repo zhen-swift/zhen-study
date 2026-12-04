@@ -1,0 +1,9 @@
+{
+  "id": "ops-20261123-01-stop-testbed",
+  "arm": "testbed",
+  "minutes": 15,
+  "argv": [
+    "-c",
+    "import subprocess,json,sys\nL=\"/opt/homebrew/bin/limactl\"\ndef st():\n    o=subprocess.run([L,\"list\",\"--format\",\"json\"],capture_output=True,text=True).stdout\n    return {v[\"name\"]:v[\"status\"] for v in map(json.loads,filter(None,o.splitlines()))}\nprint(\"before\",st(),flush=True)\nfor n,s in sorted(st().items()):\n    if s==\"Running\":\n        r=subprocess.run([L,\"stop\",n],capture_output=True,text=True,timeout=300)\n        print(n,\"stop exit\",r.returncode,r.stderr[-400:],flush=True)\na=st(); print(\"after\",a,flush=True)\nsys.exit(1 if any(s!=\"Stopped\" for s in a.values()) else 0)"
+  ]
+}

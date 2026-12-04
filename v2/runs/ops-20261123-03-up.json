@@ -1,0 +1,9 @@
+{
+  "id": "ops-20261123-03-up",
+  "arm": "testbed",
+  "minutes": 30,
+  "argv": [
+    "v2/testbed/netbed2.py",
+    "up"
+  ]
+}

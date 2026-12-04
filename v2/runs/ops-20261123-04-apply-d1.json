@@ -1,0 +1,11 @@
+{
+  "id": "ops-20261123-04-apply-d1",
+  "arm": "testbed",
+  "minutes": 20,
+  "argv": [
+    "v2/testbed/netbed2.py",
+    "apply",
+    "--manifest",
+    "d1.json"
+  ]
+}

@@ -395,3 +395,24 @@ So phase 1 (2026-11-19, before that boot) ran on a working fan; everything stopp
 one that was not turning. The spinners-per-run change stays (JC chose it; less heat, and the wait now cools).
 ·  Queued 07:13: `pilot-0020`–`0023` (d5, d50, d500, d1; block ids suffixed `c1`; repo `78a1a1c`).
 ·  Watch: whether the fan stays controlled through a whole block. A fan that stops again is a hardware fault.
+
+## 2026-12-04 · sync · S6 pilot
+What: `/study-sync` copied the runner's `data/` (new: `data/pilot/phase2/`, 71 rows in `runs.ndjson`; the root
+contract's two runs `data/contract/g9-20261202-104547/` and `-110333/`; three testbed verifies, 2026-11-23 d1 and
+2026-12-04 d500 ×2) and `logs/runner.ndjson` (+50 lines), with every job record and log since 2026-11-23, to `v2/data/`
+and `v2/runs/`.
+Rows: the four finished blocks (`pilot-0020`–`0023`, block ids `…c1`; d5, d50, d500, d1) have 14 rows each, a
+block record and 13 runs. The other 15 rows come from the blocks stopped by thermal pressure on 2026-12-02 (`…r1`
+d5: 10; the first d5, d50 ×2, d500, d1: 1 each). They stay in the file (records are write-once) and are not pilot
+evidence: the gate is judged on the `c1` blocks only.
+Failed, now in `v2/runs/failed/`: `pilot-0000-contract-root` (KeyError `passed` in the contract script; re-run as
+`pilot-0000r`, passed); `pilot-0001`, `0002`, `0003`, `0004`, `0001r`, `0002r` (thermal pressure 2 or 4 for 900 s,
+the stopped fan); `pilot-0011-testbed-verify-d500-fresh` (07:01, +0.1 ms on every responder before the restart).
+`pilot-0011` exists in both `done/` and `failed/` on the mini (re-queued under the same name after the restart): the
+passing copy is `v2/runs/`, the failing one `v2/runs/failed/`. A first copy had put the failed jobs in `v2/runs/`
+beside the done ones and overwrote the passing `pilot-0011`; moved and recopied.
+Privacy: the rsync again overwrote the committed, hashed copies of earlier records (testbed and the dry runs' nmap
+output); restored from git. 56 new files held hardware addresses (the VMs', and the host's in zhen's JSON and
+history stores): `privacy.py --rewrite` hashed the VMs' and redacted the host's. Rescan of all 307 new or changed
+files: no hardware address, no address in the home network.
+·  Evidence: `v2/data/pilot/`, `v2/runs/pilot-*`, `v2/runs/failed/pilot-*`
