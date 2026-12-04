@@ -378,3 +378,20 @@ late-waking CPU moves most): spinners off 60 s so every guest CPU sleeps, on, 10
 (±10 %). Pass: the four blocks are queued as `pilot-0020`–`0023` (block ids suffixed `c1`, same seeds). Fail: the
 warm-up is not enough, and that goes to JC before anything else.
 ·  Tests: 23 testbed + 30 harness pass.
+
+## 2026-12-04 · S6 · the cause: the mini's fan was not running; restarted, the testbed verifies, the pilot is queued
+What: a read-only SMC reader (fan, power, temperatures; `~/thermdiag/` in the admin account, not part of the study)
+sampled every 10 s. Before the restart (up since ~2026-11-23): fan 0 RPM with target 0 under load, while the
+spinners ran at 500 % and the hottest sensor rose 47 → 68 °C in two minutes; system power only ~12 W, so the chip was
+being held down. `verify --fresh-spinner 10` on d500 (07:01) then failed S1's gate: every responder +0.08 to +0.12 ms
+against S1's ~0 (2026-11-19), so the 1 ms responders were 10–12 % off. A constant offset on every delay, the same in
+all three rounds: the host, not the warm-up.
+JC power-cycled the mini (~07:06; no one logged in at the console since). After it: fan 1000 RPM at idle, 1579 →
+2595 RPM under the spinners, system power 34–36 W, thermal 0 throughout. The machines were started
+(`pilot-0013-testbed-up`, queued under the name `pilot-0009-testbed-up.json` so it ran first), d500 applied, and
+`verify --fresh-spinner 10` **met S1's gate**: r01/r02 1.001/0.992 ms, every responder within 0.4 % at p50 in the
+last round, worst 4.5 % (`data/testbed/verify-d500-*.json`, 07:12).
+So phase 1 (2026-11-19, before that boot) ran on a working fan; everything stopped by thermal pressure since ran on
+one that was not turning. The spinners-per-run change stays (JC chose it; less heat, and the wait now cools).
+·  Queued 07:13: `pilot-0020`–`0023` (d5, d50, d500, d1; block ids suffixed `c1`; repo `78a1a1c`).
+·  Watch: whether the fan stays controlled through a whole block. A fan that stops again is a hardware fault.
