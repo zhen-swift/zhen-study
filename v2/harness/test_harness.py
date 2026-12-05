@@ -207,16 +207,17 @@ class Records(unittest.TestCase):
                       R.validate(self.run_record(spinner=dict(ok, on={"on": True, "exit_status": 1}))))
         self.assertIn("no spinner warm-up before this run", R.validate(self.run_record(spinner=dict(ok, warmup_seconds=0))))
 
-    def test_spinners_run_only_around_runs(self):
+    def test_spinners_stay_on_through_the_block(self):
         import inspect
         import run_block
-        src = inspect.getsource(run_block.main)
-        # off after priming; per run: wait cool (off), on, warm-up, flush, run, off
-        order = [src.index(s) for s in ("rested = spinners(False)", "thermal = wait_cool()", "spin_on = spinners(True)",
-                                        "time.sleep(SPIN_WARMUP)", "f = flush()", "cap.start()",
-                                        "\"off\": spinners(False)")]
-        self.assertEqual(order, sorted(order))
-        self.assertGreater(run_block.SPIN_WARMUP, 0)
+        main = inspect.getsource(run_block.main)
+        # confirmed on once, after priming and before the first run; never stopped inside the block
+        self.assertEqual(main.count("spinners(True)"), 1)
+        self.assertNotIn("spinners(False)", main)
+        self.assertLess(main.index("running = spinners(True)"), main.index("for index, cond in enumerate(order)"))
+        self.assertIn('"policy": "continuous"', main)
+        # stopped when the block ends, however it ends
+        self.assertIn("idle_testbed()", inspect.getsource(run_block).split('if __name__ == "__main__":')[1])
 
     def test_append_refuses_invalid(self):
         with self.assertRaises(ValueError):

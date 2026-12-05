@@ -78,7 +78,7 @@ def validate(r):
             problems.append("unparseable output without an exclusion")
         if r.get("stubbed") and not r.get("dry_run"):
             problems.append("a stubbed run outside a dry run")
-        if "spinner" in r:  # from 2026-12-03 the testbed's spinners run only around each timed run
+        if "spinner" in r:  # only the S6 pilot (2026-12-03 to 04) ran spinners per run; phase 2 runs them continuously
             sp = r.get("spinner") or {}
             if (sp.get("on") or {}).get("exit_status") != 0:
                 problems.append("the testbed's spinners were not started for this run")

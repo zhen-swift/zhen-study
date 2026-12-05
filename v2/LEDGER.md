@@ -441,3 +441,14 @@ any reply exists at 1×. It is descriptive and its bridge to study 1 is at 500×
 ·  Evidence: `v2/data/pilot/phase2/runs.ndjson` (`…c1`), captures on the mini under `captures/phase2/*c1/`
 ·  Before phase 2 (JC): spinners per run (the pilot, decided while the fan was stopped) or continuous (phase 1).
    Then `v2/analysis/phase2.py` on these records, committed before phase 2's first block.
+
+## 2026-12-04 · S6 · phase 2 runs the testbed's spinners continuously, as phase 1 did
+What: JC's decision. The spinners-per-run change (2026-12-03) worked around heat whose cause was the mini's stopped
+fan, and it would have made phase 2's testbed differ from phase 1's. `run_block` now confirms the spinners are on
+after priming (`netbed2.py spin`, which stops the block if one will not start) and leaves them on through every run;
+the block record says `spinners: {policy: continuous}`, run records carry no `spinner`. They are still stopped when a
+block ends, however it ends (2026-12-02), and the next block's `apply` starts them. `wait_cool` is unchanged and
+still stops a block after 900 s of thermal pressure. `netbed2.py spin`/`idle` and `verify --fresh-spinner` stay.
+The pilot's gate does not depend on the spinner policy (ARP on the wire, history read, flags, check.py), so the pilot
+is not repeated. Its records stay as they ran, per run, and never enter the analysis.
+·  Tests: harness 30, testbed 23, all pass.
