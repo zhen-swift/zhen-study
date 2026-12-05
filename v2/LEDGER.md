@@ -452,3 +452,22 @@ still stops a block after 900 s of thermal pressure. `netbed2.py spin`/`idle` an
 The pilot's gate does not depend on the spinner policy (ARP on the wire, history read, flags, check.py), so the pilot
 is not repeated. Its records stay as they ran, per run, and never enter the analysis.
 ·  Tests: harness 30, testbed 23, all pass.
+
+## 2026-12-04 · S6 · `v2/analysis/phase2.py`, written and run on the pilot's records
+What: PROTOCOL-v2 §5's analysis, committed before phase 2's first block as §5 requires; S10 runs it unchanged. H1,
+H2, H3, H8 tested, H7 against its threshold, every condition described per arm × dispersion, the central
+speed/recall figure per arm, A(d). Every choice the protocol leaves open is numbered in its docstring (exclusion
+rules, arms, pairing, the exact McNemar and asymptotic Mann–Whitney forms, Holm families, H2's bootstrap,
+intervals at 1 − 0.05/6, recall and precision denominators).
+Checked: McNemar, Mann–Whitney U and Cliff's delta agree with scipy to ~1e-16 on 300 random cases each (scipy in a
+scratch venv; not a dependency); `test_phase2.py`, 10 tests, pins reference values and each hypothesis's direction.
+On the pilot's records (`v2/pilot/phase2/`, `--check` byte-identical): it runs in ~4 s. Its verdicts mean nothing
+(one block per cell, no warm arm) and the report says so. Exclusions there: the 2026-12-02 blocks stopped by thermal
+pressure (`block_stopped`), and every root zhen run (`no_arp_from_scanner`), because the pilot's records predate
+the count below.
+Harness change, same commit: §3/§7's "ARP from the scanner, read from the capture" was checked by hand for the
+pilot (tcpdump on the mini, LEDGER above); phase 2 has ~240 root runs and its pcaps stay on the mini. `run_block`
+now records the mini's address on the bridge (`provenance.scanner_address`; the block stops if it has none) and,
+per run, `capture.wire.arp_requests_by_sender`, and excludes a root zhen run with no request from the scanner
+(`no_arp_from_scanner`). The analysis applies the same rule again from the record. Harness tests 33, testbed 23.
+·  Before `/study-run phase2`: JC reviews the docstring's choices; this commit pushed; the mini pinned to it.

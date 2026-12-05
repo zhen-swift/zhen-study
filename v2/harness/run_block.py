@@ -111,6 +111,44 @@ def host_conditions():
         return {"error": (p.stderr or p.stdout).strip()[-300:]}
 
 
+#: One ARP request as `tcpdump -nn` prints it; the group is its sender ("tell").
+ARP_REQUEST_LINE = re.compile(r"ARP, Request who-has \S+ tell (\d+\.\d+\.\d+\.\d+)")
+
+
+def scanner_address():
+    """The mini's own address on the testbed's bridge: the sender of every ARP request the scanner makes."""
+    return text(["ipconfig", "getifaddr", C.IFACE])
+
+
+def arp_requests_by_sender(pcap):
+    """ARP requests in a run's capture, counted by sender. PROTOCOL-v2 §3 (H3) and §7: a root zhen run counts only
+    with ARP from the scanner on the wire, read from its capture. Study 1's summary counts requests from anyone (a
+    testbed VM can ask for the mini), and the pcaps stay on the mini, so the count by sender goes in the record.
+    None when the capture cannot be read."""
+    try:
+        p = subprocess.run(["tcpdump", "-r", str(pcap), "-nn", "arp and arp[6:2]=1"], capture_output=True, text=True,
+                           timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if p.returncode != 0:
+        return None
+    counts = {}
+    for line in p.stdout.splitlines():
+        m = ARP_REQUEST_LINE.search(line)
+        if m:
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def no_arp_from_scanner(cond, capture_record, stubbed):
+    """True for a root zhen run whose capture shows no ARP request from the scanner (excluded, §7)."""
+    if cond.tool != "zhen" or not cond.root or stubbed:
+        return False
+    wire = capture_record.get("wire") or {}
+    by_sender = wire.get("arp_requests_by_sender")
+    return not by_sender or by_sender.get(capture_record.get("scanner_address") or "", 0) == 0
+
+
 def thermal_level():
     out = text(["notifyutil", "-g", THERMAL_KEY]) or ""
     m = re.search(r"(\d+)\s*$", out)
@@ -291,6 +329,10 @@ def main(argv=None):
     applied = apply_testbed(args.dispersion)
     manifest = load_manifest(args.dispersion)
     prov["host_conditions"] = host_conditions()
+    scanner = scanner_address()
+    if not scanner:
+        raise SystemExit(f"no address on {C.IFACE}: the scanner's ARP cannot be told from anyone else's")
+    prov["scanner_address"] = scanner
     # The VMs' own environment variables never reach a scan: each run gets exactly this, plus its store.
     env_base = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": os.environ.get("HOME", "/var/empty"),
                 "LANG": "C"}
@@ -347,6 +389,9 @@ def main(argv=None):
         if capture_record["status"] != "ok":
             raise SystemExit(f"capture failed for {run_id}: {capture_record.get('error')}")
         capture_record["sha256"] = sha256(capture_record["path"])
+        capture_record["scanner_address"] = scanner
+        if isinstance(capture_record.get("wire"), dict):
+            capture_record["wire"]["arp_requests_by_sender"] = arp_requests_by_sender(capture_record["path"])
 
         if cond.tool == "zhen":
             if Z.sudo_refused(code, stderr):
@@ -372,6 +417,8 @@ def main(argv=None):
             exclusion = "timeout" if code == -9 else "nonzero_exit"
         elif not parsed.get("ok"):
             exclusion = "unparseable"
+        elif no_arp_from_scanner(cond, capture_record, stubbed):
+            exclusion = "no_arp_from_scanner"
         rec = {**common, "kind": "run", "written_at": now_iso(), "run_id": run_id, "index": index,
                "dispersion": args.dispersion, "flush_policy": args.flush,
                "condition": cond.as_record(), "argv": argv, "env": {k: v for k, v in env.items() if k == "ZHEN_HISTORY"},

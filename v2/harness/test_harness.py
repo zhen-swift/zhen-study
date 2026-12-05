@@ -224,6 +224,38 @@ class Records(unittest.TestCase):
             R.append(Path("/nonexistent/never-written.ndjson"), self.run_record(kind="nonsense"))
 
 
+class ArpFromScanner(unittest.TestCase):
+    """PROTOCOL-v2 §3 (H3), §7: a root zhen run counts only with ARP from the scanner in its capture."""
+
+    def test_request_line_gives_its_sender(self):
+        import run_block
+        # as `tcpdump -nn -r` printed it on the pilot's captures (2026-12-04)
+        line = "09:16:51.154388 ARP, Request who-has 192.168.64.2 tell 192.168.64.1, length 28"
+        self.assertEqual(run_block.ARP_REQUEST_LINE.search(line).group(1), "192.168.64.1")
+        self.assertIsNone(run_block.ARP_REQUEST_LINE.search("ARP, Reply 192.168.64.2 is-at 52:55:55:ab:97:99"))
+
+    def test_root_zhen_without_scanner_arp_is_excluded(self):
+        import run_block
+        root, user, nmap = C.BY_ID["p2.zhen.root"], C.BY_ID["p2.zhen.default"], C.BY_ID["p2.nmap.root.T4"]
+        def cap(by_sender):
+            return {"scanner_address": "192.168.64.1", "wire": {"arp_requests_by_sender": by_sender}}
+        self.assertFalse(run_block.no_arp_from_scanner(root, cap({"192.168.64.1": 1004}), False))
+        self.assertTrue(run_block.no_arp_from_scanner(root, cap({"192.168.64.7": 2}), False))  # a VM asking
+        self.assertTrue(run_block.no_arp_from_scanner(root, cap({}), False))
+        self.assertTrue(run_block.no_arp_from_scanner(root, cap(None), False))  # capture unreadable
+        self.assertFalse(run_block.no_arp_from_scanner(root, cap({}), True))  # stubbed (dry runs only)
+        self.assertFalse(run_block.no_arp_from_scanner(user, cap({}), False))  # only root zhen is held to it
+        self.assertFalse(run_block.no_arp_from_scanner(nmap, cap({}), False))
+
+    def test_main_records_and_applies_it(self):
+        import inspect
+        import run_block
+        main = inspect.getsource(run_block.main)
+        self.assertIn('prov["scanner_address"] = scanner', main)
+        self.assertIn('["arp_requests_by_sender"] = arp_requests_by_sender(', main)
+        self.assertIn('exclusion = "no_arp_from_scanner"', main)
+
+
 class RunChecks(unittest.TestCase):
     def checks(self, cid, **reach):
         import run_block
