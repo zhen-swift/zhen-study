@@ -544,3 +544,15 @@ Home dry run: `v2/jobs/homedry-212982686/` (4 jobs, seed 212982686, night 2026-1
 slot 0 (00:00–02:00), priming in slot 1, a block in slot 2. Writes `data/dryrun/home/` and the private `dryrun/`,
 never analysed. Priming (21 jobs, nights 2026-12-09 to 15) is queued after the dry run is read.
 ·  Evidence: this commit
+
+## 2026-12-07 · S9 · `v2/analysis/phase3.py`, first draft
+What: R1 and R3 (§4), with phase 2's statistics imported, not copied; exclusions as §7 plus `capture_unreadable`;
+pseudo-ground truth = included runs' finds plus the senders of every run not excluded for a capture reason, the
+scanner removed; R3's reachable set = zhen default's `probe_reply` finds plus unprivileged nmap's finds; intervals
+at 1 − 0.05/6; recall headers name "of pseudo-ground truth". 11 tests. Written by an agent from PROTOCOL-v2 and the
+home record schema; a draft until JC reviews its decisions, and run on the home dry run's records first. To be
+final and committed before phase 3's first block (night of 2026-12-16).
+Open for JC: R3's set includes zhen default's own probe answers, so on those addresses default cannot lose; root
+can only exceed it on what unprivileged nmap found. That is one reading of "those that answered any probe it sent,
+in any condition of the block"; the stricter alternative counts only probes zhen sent.
+·  Evidence: this commit
