@@ -86,6 +86,16 @@ class Parser(unittest.TestCase):
         _, w = Z.parse(json.dumps(a))
         self.assertTrue(any("telepathy" in x for x in w))
 
+    def test_root_discovery_stage_may_lack_late_replies(self):
+        # phase2-0001 (2026-12-07): root zhen, warm cache, the BPF sweep's stage, which 0.8.1 builds without it
+        a = json.loads(fixture("4"))
+        stage = next(s for s in a["run"]["timing"]["stages"] if s["stage"] == "discovery")
+        del stage["late_replies"]
+        _, w = Z.parse(json.dumps(a))
+        self.assertIn("discovery stage.late_replies missing", w)    # the unprivileged engine always reports it
+        _, w = Z.parse(json.dumps(a), privilege="root")
+        self.assertNotIn("discovery stage.late_replies missing", w)
+
     def test_unparseable_is_not_an_empty_set(self):
         p, w = Z.parse("zhen: something went wrong\n")
         self.assertFalse(p["ok"])

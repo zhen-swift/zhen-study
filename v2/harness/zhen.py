@@ -76,7 +76,11 @@ def parse(stdout, *, privilege="user", flags=()):
     if discovery is None:
         warnings.append("run.timing.stages has no discovery stage")
     else:
-        _typed("discovery stage", discovery, STAGE_KEYS, warnings)
+        # 0.8.1's root engine (`BPFSweep.finished`) builds its discovery stage without `late_replies`; that stage is
+        # the one reported when root finds every host by ARP before the ICMP sweep's (phase 2, warm cache,
+        # 2026-12-07). Absent there by construction, so not a disagreement.
+        _typed("discovery stage", discovery, STAGE_KEYS, warnings,
+               optional=("late_replies",) if privilege == "root" else ())
     if run.get("mode") != "discovery_only":
         warnings.append(f"run.mode is {run.get('mode')!r}")
     if (run.get("tool") or {}).get("version") != TOOL_VERSION:

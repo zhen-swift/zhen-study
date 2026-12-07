@@ -495,3 +495,18 @@ Fix: `scanner_address()` reads `inet` from `ifconfig bridge100`; a test pins the
 The repo is re-pinned to this commit, the three jobs re-queued under their own names (they sort first, so the order
 is the design's), `PAUSE` removed. Their failed copies stay in the mini's `failed/`.
 ·  Evidence: the three logs in the mini's `failed/`, this commit
+
+## 2026-12-07 · S7 · first block checked; root zhen's warm runs warned for a field 0.8.1 never writes there
+What: `phase2-0001-p2-d1-block-007` (flush per block, repo `e0fe4a0`): 11 runs, none excluded, thermal 0 throughout,
+spinners confirmed on, `provenance.scanner_address` 192.168.64.1, every run's `capture.wire.arp_requests_by_sender`
+filled; root zhen 1,002 requests from the scanner, 10 hosts in 0.66 s. One warning, on root zhen: "discovery
+stage.late_replies missing". With a warm cache root found every host by ARP and reported the root engine's stage,
+which 0.8.1 builds without the field (`BPFSweep.finished`, zhen-core tag 0.8.1; the ICMP sweep's stage has it). The
+pilot's root runs were all flush per run, so cold, and never took that path. Under §7 a warning is a check.py problem,
+so every warm root run (~110) would be excluded, far past the 5% limit.
+Fix: `zhen.parse` treats `late_replies` as optional in a root run's discovery stage, as it already treats `paths`
+outside history mode; the unprivileged engine is still held to it. §7 and `phase2.py` unchanged. Harness tests 35.
+Records written before the re-pin keep the warning and are excluded as the frozen rule says.
+·  Decision: a harness correction, not a rule change, because the field is absent by construction in the frozen
+binary, not a disagreement between flags and artifact. JC to confirm.
+·  Evidence: the mini's `data/phase2/runs.ndjson` (first block), this commit
