@@ -14,6 +14,15 @@ can be regenerated and checked.
 Phase 1: every dispersion × `config.json` → `phase1.blocks_per_cell` blocks, flush per run.
 Phase 2: dispersion × cache (flush per run, flush per block) × `phase2.blocks_per_cell`, randomised across blocks,
 never batched; nmap -T2 in every fourth block of a cell.
+
+The home network (`arm: home`; each job names its `night` and `slot`, which `runner/window.py` holds it to):
+
+    python3 v2/harness/generate.py homedry --seed … --start 2026-12-08    the home dry run: priming and a block in
+                                                                         slot 0, priming in slot 1, a block in slot 2
+    python3 v2/harness/generate.py priming --seed … --start 2026-12-09    S8: `home.priming_nights` nights, one scan
+                                                                         per slot (LEDGER 2026-12-07, JC)
+    python3 v2/harness/generate.py phase3 --seed … --start 2026-12-16     S9: `home.blocks` blocks, one per slot,
+                                                                         `home.slots_per_night` a night
 """
 
 from __future__ import annotations
@@ -34,7 +43,11 @@ DISPERSIONS = (1, 5, 50, 500)
 #: Seconds around each run that are not the tool: cooldown, flush, capture settles, the record. Sizing only.
 OVERHEAD_SECONDS = 10.0
 APPLY_SECONDS = 60.0
-PHASES = {"phase1": (1,), "phase2": (2,), "dryrun": (1, 2), "pilot": (2,)}
+PHASES = {"phase1": (1,), "phase2": (2,), "dryrun": (1, 2), "pilot": (2,), "homedry": (3,), "priming": (3,),
+          "phase3": (3,)}
+HOME_DESIGNS = ("homedry", "priming", "phase3")
+#: Minutes a home job may take, for the window check (window.py refuses a job that would end after the window).
+PRIMING_MINUTES, HOME_BLOCK_MINUTES = 5, 20
 
 
 def minutes(phase, block_index):
@@ -90,23 +103,65 @@ def jobs(design, seed, config):
     return out
 
 
+def night_after(start, n):
+    import datetime
+    return (datetime.date.fromisoformat(start) + datetime.timedelta(days=n)).isoformat()
+
+
+def home_jobs(design, seed, config, start):
+    """The home designs' jobs, each pinned to its night and slot. Pure."""
+    rng = random.Random(seed)
+    slots = config["home"]["slots_per_night"]
+    run_home = "v2/harness/run_home.py"
+
+    def priming_job(job_id, night, slot, dry):
+        return {"id": job_id, "arm": "home", "minutes": PRIMING_MINUTES, "night": night, "slot": slot,
+                "argv": [run_home, "priming", "--night", night, "--slot", str(slot), *(["--dry-run"] if dry else [])],
+                "env": {"ZHEN_STUDY2_JOB": job_id}}
+
+    def block_job(job_id, block, night, slot, dry):
+        return {"id": job_id, "arm": "home", "minutes": HOME_BLOCK_MINUTES, "night": night, "slot": slot,
+                "argv": [run_home, "block", "--block", block, "--seed", str(rng.randrange(2 ** 31)), "--night", night,
+                         "--slot", str(slot), *(["--dry-run"] if dry else [])],
+                "env": {"ZHEN_STUDY2_JOB": job_id}}
+
+    if design == "homedry":
+        return [priming_job("home-dry-0-priming", start, 0, True),
+                block_job("home-dry-1-block", f"p3-dry{seed}-s0", start, 0, True),
+                priming_job("home-dry-2-priming", start, 1, True),
+                block_job("home-dry-3-block", f"p3-dry{seed}-s2", start, 2, True)]
+    if design == "priming":
+        return [priming_job(f"home-priming-n{n + 1:02d}-s{s}", night_after(start, n), s, False)
+                for n in range(config["home"]["priming_nights"]) for s in range(slots)]
+    if design == "phase3":
+        blocks = config["home"]["blocks"]
+        if blocks % slots:
+            raise ValueError(f"home.blocks {blocks} is not a whole number of nights of {slots} slots")
+        return [block_job(f"home-p3-n{n + 1:02d}-s{s}", f"p3-n{n + 1:02d}-s{s}", night_after(start, n), s, False)
+                for n in range(blocks // slots) for s in range(slots)]
+    raise ValueError(design)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("design", choices=("phase1", "phase2", "dryrun", "pilot"))
+    ap.add_argument("design", choices=("phase1", "phase2", "dryrun", "pilot", *HOME_DESIGNS))
     ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--start", help="home designs: the first night, YYYY-MM-DD (the local date its window opens)")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
+    if (args.design in HOME_DESIGNS) != bool(args.start):
+        ap.error("--start is for the home designs, and they need it")
     config = json.loads((V2 / "config.json").read_text())
     out = args.out or V2 / "jobs" / f"{args.design}-{args.seed}"
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} exists: a generated design is never overwritten")
     out.mkdir(parents=True)
-    js = jobs(args.design, args.seed, config)
+    js = home_jobs(args.design, args.seed, config, args.start) if args.start else jobs(args.design, args.seed, config)
     for j in js:
         (out / f"{j['id']}.json").write_text(json.dumps(j, indent=1) + "\n")
     (out / "design.json").write_text(json.dumps({
         "design": args.design, "seed": args.seed, "generator": "v2/harness/generate.py",
-        "config": {k: config.get(k) for k in ("phase1", "phase2", "testbed")},
+        "config": {k: config.get(k) for k in ("phase1", "phase2", "testbed", "home")}, "start": args.start,
         "conditions": [c.id for c in C.CONDITIONS if c.phase in PHASES[args.design]],
         "jobs": len(js), "minutes": sum(j["minutes"] for j in js),
         "order": [j["id"] for j in js]}, indent=1) + "\n")

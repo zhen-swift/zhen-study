@@ -35,6 +35,14 @@ Everything lives in `/Users/Shared/zhen-study2/` (`runner/runner.sh` documents t
 - The runner takes the first job that may run now: testbed jobs any time, home jobs only inside the window. A job
   that dies mid-run goes to `failed/` and is never re-run silently.
 - `PAUSE` stops new jobs. `/study-run stop` writes it.
+- `logs/HALTED` is the runner's own stop, with its reason: two failed jobs in a row, or two jobs in a row whose log
+  carries a run warning. `/study-run resume` removes it, after reading it (LEDGER 2026-12-07).
+- Every pin queues `0000-preflight-…` first: `v2/harness/preflight.py` runs every helper a block touches, as
+  `zhenstudy`, without scanning.
+- A home job names its `night` and `slot`. It waits for them and is refused once its slot has closed, so a missed
+  night is never run on a later one. Home jobs are named `home-…`, so inside the window they come before testbed
+  jobs.
+- A block id runs once: the harness refuses an id that already has records. A re-run takes a new id.
 
 ## When
 
@@ -106,3 +114,8 @@ version string and a compiler fix for macOS 15.6 (19 lines, no change to how a s
 Phase 3 raw captures and artifacts name household devices. They stay in `/Users/zhenstudy/zhen-study2-private/`
 (mode 700) on the mini and are **never copied or pushed**. Committed phase 3 data carries salted hashes of MACs and
 addresses; the salt stays in the private folder.
+
+`v2/harness/home.py` builds every committed home record field by field from an allow-list, hashes addresses as
+`h-` + sha256(salt + address)[:16], and refuses to write a record that still holds a home address or a hardware
+address (`assert_clean`). Layout: the private folder's `home/` (live store `history.ndjson`, raw artifacts, pcaps,
+full records) and `dryrun/`; the committed `data/home/` (`priming.ndjson`, `phase3.ndjson`) and `data/dryrun/home/`.

@@ -22,6 +22,9 @@ ZHEN = FROZEN["path"]
 NMAP = "/opt/homebrew/bin/nmap"        # the path zhenstudy's grant names (SETUP.md)
 CIDR = CONFIG["testbed"]["cidr"]
 IFACE = CONFIG["testbed"]["interface"]
+#: Phase 3 and priming scan the home network (PROTOCOL-v2 §4), only inside `home.window`.
+HOME_CIDR = CONFIG["home"]["cidr"]
+HOME_IFACE = CONFIG["home"]["interface"]
 
 #: History states. `empty`: a store that does not exist yet, so the scan is a first scan and writes the store's
 #: first lines. `primed`: a copy of the block's primed store (five scans of the same manifest, PLAN.md phase 1),
@@ -29,7 +32,11 @@ IFACE = CONFIG["testbed"]["interface"]
 EMPTY, PRIMED = "empty", "primed"
 PRIMING_SCANS = 5
 
-ZHEN_BASE = ("scan", "--cidr", CIDR, "--iface", IFACE, "--discovery-only", "--json", "--quiet", "--no-color")
+def zhen_base(cidr, iface):
+    return ("scan", "--cidr", cidr, "--iface", iface, "--discovery-only", "--json", "--quiet", "--no-color")
+
+
+ZHEN_BASE = zhen_base(CIDR, IFACE)
 #: Every zhen condition compared against nmap: `nmap -sn` on an IPv4 /24 sends nothing over IPv6 (PLAN.md).
 MATCHED = ("--ipv6-window", "0")
 #: The values phase 1 set, frozen in PROTOCOL-v2.md: the percentile kept at 0.97 (indistinguishable from 0.90 and
@@ -58,14 +65,20 @@ class Condition:
     def root(self):
         return self.privilege == "root"
 
+    @property
+    def network(self):
+        """(cidr, interface) this condition scans: the home network in phase 3, the testbed otherwise."""
+        return (HOME_CIDR, HOME_IFACE) if self.phase == 3 else (CIDR, IFACE)
+
     def argv(self, *, nmap_xml=None):
         """The exact command. Root runs through `sudo -n`, so a missing grant fails at once, never on a prompt."""
         sudo = ["sudo", "-n"] if self.root else []
+        cidr, iface = self.network
         if self.tool == "zhen":
-            return sudo + [ZHEN, *ZHEN_BASE, *self.flags]
+            return sudo + [ZHEN, *zhen_base(cidr, iface), *self.flags]
         if nmap_xml is None:
             raise ValueError(f"{self.id}: nmap needs the path of its XML")
-        return sudo + [NMAP, "-sn", CIDR, "-oX", str(nmap_xml), "--reason", *self.flags]
+        return sudo + [NMAP, "-sn", cidr, "-oX", str(nmap_xml), "--reason", *self.flags]
 
     def as_record(self):
         d = asdict(self)
@@ -135,14 +148,33 @@ PHASE2 = (
     *(_nmap(privileged, t) for privileged in (True, False) for t in ("T2", "T3", "T4", "T5")),
 )
 
-CONDITIONS = PHASE1 + PHASE2
+
+# ── Phase 3: replicate (home network, PROTOCOL-v2 §4) ─────────────────────────────────────────────────────────
+#
+# Four conditions, shuffled within each block. zhen's two read copies of one snapshot of the store priming built
+# (LEDGER 2026-12-07, JC: each block reads a fresh copy, the same for default and root, discarded after). Priming
+# itself runs p3.zhen.default's argv into the live store.
+
+PHASE3 = (
+    Condition(id="p3.zhen.default", phase=3, tool="zhen", privilege="user", flags=(*FROZEN_REACH, *MATCHED),
+              history=PRIMED, hypotheses=("R1", "R3"),
+              purpose="the default on the home network, history primed by priming, matched"),
+    Condition(id="p3.zhen.root", phase=3, tool="zhen", privilege="root", flags=(*FROZEN_REACH, *MATCHED),
+              history=PRIMED, hypotheses=("R3",), purpose="the same as root; R3's pair is p3.zhen.default"),
+    Condition(id="p3.nmap.root.T5", phase=3, tool="nmap", privilege="root", flags=("-T5",), hypotheses=("R1",),
+              purpose="nmap -sn, root, -T5", expected_seconds=10.0),
+    Condition(id="p3.nmap.user.T4", phase=3, tool="nmap", privilege="user", flags=("-T4",), hypotheses=("R1",),
+              purpose="nmap -sn, user, -T4", expected_seconds=60.0),
+)
+
+CONDITIONS = PHASE1 + PHASE2 + PHASE3
 BY_ID = {c.id: c for c in CONDITIONS}
 assert len(BY_ID) == len(CONDITIONS), "duplicate condition id"
 
 
 def for_phase(phase, *, block_index=0):
     """The conditions one block of `phase` runs. -T2 only in every fourth block of a cell."""
-    pool = PHASE1 if phase == 1 else PHASE2
+    pool = {1: PHASE1, 2: PHASE2, 3: PHASE3}[phase]
     return [c for c in pool if not c.every_fourth_block or block_index % 4 == 0]
 
 

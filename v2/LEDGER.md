@@ -510,3 +510,37 @@ Records written before the re-pin keep the warning and are excluded as the froze
 ·  Decision: a harness correction, not a rule change, because the field is absent by construction in the frozen
 binary, not a disagreement between flags and artifact. JC to confirm.
 ·  Evidence: the mini's `data/phase2/runs.ndjson` (first block), this commit
+
+## 2026-12-07 · S7–S9 · hardening after the first blocks; the home arm built; the home dry run queued for tonight
+What JC decided ("go", 2026-12-07, on the plan's recommendations): **priming** is three scans a night, one per slot,
+`p3.zhen.default`'s argv into the live store, no flush; **phase 3's store**: each block copies one snapshot of the
+live store, one copy per zhen condition (default and root read the same history), discarded after; **Wi-Fi**: the
+mini scans over Ethernet, so `wdutil` is recorded as it reports and `not_applicable` when the radio is off or not
+associated, stated as a limitation; **a home dry run tonight**.
+Hardening (phase 2 keeps running; it takes effect from the next block after the pin):
+- `preflight.py`: every helper a block touches, run as `zhenstudy` without scanning, queued first by every pin.
+- `runner.sh`: `logs/HALTED` after two failed jobs in a row or two jobs in a row with run warnings (the runner
+  cannot write the admin's `PAUSE`). Tested in a sandbox copy of the runner on the MacBook.
+- An independent audit of phase 2's paths the pilot never took (an agent given the code, not these conclusions):
+  (1) a block re-run under its own id primes on top of its first attempt's store and `phase2.py` then excludes both
+  attempts as `block_stopped`: `run_block` now refuses an id that already has a block record or a primed store, and
+  re-runs take a new id (the three re-queued this morning had written nothing; safe). (2) `cache_state` is set by
+  index alone; the mini's ARP entries live `net.link.ether.inet.max_age` = 1200 s, so in a flush-per-block block
+  with a user -T2 run (31–47 min in the pilot) later "warm" runs may be cold: each run record now carries
+  `neighbour_table` (complete entries, and how many of the manifest), read before the run. `phase2.py` is unchanged
+  and still defines the warm arm by `cache_state`; any use of the new field is exploratory unless JC decides
+  otherwise. (3) -T2 conditions have 64 runs each, so 4 exclusions break §7's 5%; watched, no change. (4) zhen.py's
+  schema checked against 0.8.1's source for every phase 2 condition: no other legitimately absent field. (5)
+  `phase2.py` runs on simulated warm-arm data without error.
+Home arm (S8, S9), all new: phase 3's four conditions in `conditions.py` (phase 2's argv unchanged, pinned by a
+test); `home.py` (salted hashes, allow-listed projections, `assert_clean`, the capture's senders, `wdutil`);
+`run_home.py` (`priming`, `block`); home record kinds in `record.py`; `window.py` holds a job to its `night` and
+`slot`; `generate.py` designs `homedry`, `priming`, `phase3`. Tests: harness 39, home 15, window 17, phase 2's 10,
+testbed 23.
+Definitional choice, JC to confirm: §4's "every address in home.cidr seen in that block's capture" is read as
+addresses that **sent** a packet (an IPv4 source, an ARP request's sender or an ARP reply's sender), not addresses
+asked for, which a sweep makes every address.
+Home dry run: `v2/jobs/homedry-212982686/` (4 jobs, seed 212982686, night 2026-12-08): priming and a block in
+slot 0 (00:00–02:00), priming in slot 1, a block in slot 2. Writes `data/dryrun/home/` and the private `dryrun/`,
+never analysed. Priming (21 jobs, nights 2026-12-09 to 15) is queued after the dry run is read.
+·  Evidence: this commit

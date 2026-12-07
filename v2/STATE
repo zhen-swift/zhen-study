@@ -1,2 +1,2 @@
 S7
-Phase 2 queued 2026-12-07: 240 jobs, v2/jobs/phase2-493084570/; first three re-queued after the bridge-address fix (LEDGER). Next: check the first block's records, then let it run (~3 days); priming (S8) and phase 3 need their home-network jobs built.
+Phase 2 running (240 jobs, v2/jobs/phase2-493084570/). Hardening and the home arm committed 2026-12-07; home dry run queued for the night of 2026-12-08 (LEDGER). Next: read the dry run, queue priming (nights 9-15 Dec), phase3.py before phase 3 (nights 16-25 Dec).

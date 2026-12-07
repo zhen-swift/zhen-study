@@ -180,6 +180,34 @@ def table_entries():
     return sum(1 for line in out.splitlines() if " at " in line and "(incomplete)" not in line)
 
 
+_TABLE_LINE = re.compile(r"\((\d+\.\d+\.\d+\.\d+)\) at (?!\(incomplete\))")
+
+
+def neighbour_table(addresses=()):
+    """What the neighbour table holds just before a run: complete entries, and how many of `addresses` are among
+    them. Evidence for `cache_state`, which is otherwise set by the run's index alone (audit, 2026-12-07)."""
+    out = text([ARP, "-an"])
+    if out is None:
+        return {"entries": None, "of_manifest": None}
+    present = {m.group(1) for m in _TABLE_LINE.finditer(out)}
+    return {"entries": len(present), "of_manifest": len(present & set(addresses)) if addresses else None,
+            "at_unix": time.time()}
+
+
+def block_already_recorded(runs, block_id):
+    """True if `runs` already holds a block record with this id. A block id runs once: a re-run under the same id
+    primes on top of the first attempt's store and leaves two attempts the analysis cannot tell apart (audit,
+    2026-12-07). Re-runs take a new id, as the pilot's did (`…r1`)."""
+    try:
+        with open(runs, encoding="utf-8") as f:
+            for line in f:
+                if f'"block_id": "{block_id}"' in line and ('"kind": "block"' in line or '"kind": "home_block"' in line):
+                    return True
+    except OSError:
+        return False
+    return False
+
+
 def flush():
     """`sudo -n arp -a -d` (zhenstudy's grant). A flush that fails stops the block: its cache state is unknown."""
     before = table_entries()
@@ -321,6 +349,8 @@ def main(argv=None):
     out = root / "runs.ndjson"
     for d in (raw, stores, caps):
         d.mkdir(parents=True, exist_ok=True)
+    if block_already_recorded(out, args.block) or (stores / "primed.ndjson").exists():
+        raise SystemExit(f"block {args.block} already has records or a primed store: a re-run takes a new block id")
     job = os.environ.get("ZHEN_STUDY2_JOB")
     common = {"schema_version": R.SCHEMA_VERSION, "study": 2, "phase": args.phase, "block_id": args.block,
               "job": job, "dry_run": args.dry_run}
@@ -362,6 +392,7 @@ def main(argv=None):
         thermal = wait_cool()
         f = flush() if (args.flush == "run" and index) else None
         cache_state = "cold" if (index == 0 or args.flush == "run") else "warm"
+        table = neighbour_table(manifest["addresses"])
         run_id = f"{args.block}-{index:02d}-{uuid.uuid4().hex[:8]}"
 
         history, env = {"state": cond.history}, dict(env_base)
@@ -428,7 +459,7 @@ def main(argv=None):
         rec = {**common, "kind": "run", "written_at": now_iso(), "run_id": run_id, "index": index,
                "dispersion": args.dispersion, "flush_policy": args.flush,
                "condition": cond.as_record(), "argv": argv, "env": {k: v for k, v in env.items() if k == "ZHEN_HISTORY"},
-               "cache_state": cache_state, "history": history, "thermal": thermal, "flush": f,
+               "cache_state": cache_state, "neighbour_table": table, "history": history, "thermal": thermal, "flush": f,
                "exit_status": code, "wall_clock_seconds": float(secs), "wall_clock_source": "harness_monotonic",
                "started_at_unix": float(t0), "finished_at_unix": float(t1),
                "binary_sha256": sha256(C.ZHEN) if cond.tool == "zhen" else None,

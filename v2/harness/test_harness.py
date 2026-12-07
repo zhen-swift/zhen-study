@@ -281,6 +281,37 @@ class ArpFromScanner(unittest.TestCase):
         self.assertIn('exclusion = "no_arp_from_scanner"', main)
 
 
+class ReRunsAndTable(unittest.TestCase):
+    def test_a_block_id_runs_once(self):
+        import tempfile
+        import run_block
+        with tempfile.TemporaryDirectory() as d:
+            runs = Path(d) / "runs.ndjson"
+            self.assertFalse(run_block.block_already_recorded(runs, "p2-d1-run-020"))       # no file yet
+            runs.write_text(json.dumps({"kind": "block", "block_id": "p2-d1-run-020"}, sort_keys=True) + "\n" +
+                            json.dumps({"kind": "run", "block_id": "p2-d5-run-001"}, sort_keys=True) + "\n" +
+                            json.dumps({"kind": "home_block", "block_id": "p3-n01-s0"}, sort_keys=True) + "\n")
+            self.assertTrue(run_block.block_already_recorded(runs, "p2-d1-run-020"))
+            self.assertFalse(run_block.block_already_recorded(runs, "p2-d5-run-001"))       # a run record only
+            self.assertFalse(run_block.block_already_recorded(runs, "p2-d1-run-02"))        # a prefix is not the id
+            self.assertTrue(run_block.block_already_recorded(runs, "p3-n01-s0"))
+
+    def test_main_refuses_a_recorded_block(self):
+        import inspect
+        import run_block
+        self.assertIn("block_already_recorded(out, args.block)", inspect.getsource(run_block.main))
+
+    def test_neighbour_table_counts_complete_entries(self):
+        from unittest import mock
+        import run_block
+        arp = ("? (192.168.64.2) at 52:55:55:ab:cd:ef on bridge100 ifscope [bridge]\n"
+               "? (192.168.64.3) at (incomplete) on bridge100 ifscope [bridge]\n"
+               "? (10.10.30.1) at 0:11:22:33:44:55 on en0 ifscope [ethernet]\n")
+        with mock.patch.object(run_block, "text", return_value=arp):
+            t = run_block.neighbour_table(["192.168.64.2", "192.168.64.3", "192.168.64.4"])
+        self.assertEqual((t["entries"], t["of_manifest"]), (2, 1))
+
+
 class RunChecks(unittest.TestCase):
     def checks(self, cid, **reach):
         import run_block
@@ -335,7 +366,19 @@ class Generator(unittest.TestCase):
             covered |= {c.id for c in C.for_phase(int(a[a.index("--phase") + 1]),
                                                    block_index=int(a[a.index("--block-index") + 1]))}
             self.assertIn("--dry-run", a)
-        self.assertEqual(covered, set(C.BY_ID))
+        self.assertEqual(covered, {c.id for c in C.CONDITIONS if c.phase in (1, 2)})   # phase 3: the home dry run
+
+    def test_phase2_argv_unchanged_by_the_home_network(self):
+        # the argv phase 2's first blocks ran with (2026-12-07), before phase 3's conditions existed
+        root, nmap = C.BY_ID["p2.zhen.root"], C.BY_ID["p2.nmap.user.T4"]
+        self.assertEqual(root.argv(), ["sudo", "-n", C.ZHEN, "scan", "--cidr", "192.168.64.0/24", "--iface",
+                                       "bridge100", "--discovery-only", "--json", "--quiet", "--no-color",
+                                       "--reach-percentile", "0.97", "--first-scan-wait", "2s", "--ipv6-window", "0"])
+        self.assertEqual(nmap.argv(nmap_xml="x.xml"), [C.NMAP, "-sn", "192.168.64.0/24", "-oX", "x.xml", "--reason",
+                                                       "-T4"])
+        self.assertEqual(C.BY_ID["p3.zhen.default"].argv()[2:6], ["--cidr", "10.10.30.0/24", "--iface", "en0"])
+        self.assertEqual(C.BY_ID["p3.nmap.root.T5"].argv(nmap_xml="x")[:4], ["sudo", "-n", C.NMAP, "-sn"])
+        self.assertEqual(C.BY_ID["p3.nmap.root.T5"].argv(nmap_xml="x")[4], "10.10.30.0/24")
 
 
 if __name__ == "__main__":

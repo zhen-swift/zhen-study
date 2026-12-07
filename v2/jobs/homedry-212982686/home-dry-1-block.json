@@ -1,0 +1,23 @@
+{
+ "id": "home-dry-1-block",
+ "arm": "home",
+ "minutes": 20,
+ "night": "2026-12-08",
+ "slot": 0,
+ "argv": [
+  "v2/harness/run_home.py",
+  "block",
+  "--block",
+  "p3-dry212982686-s0",
+  "--seed",
+  "787744638",
+  "--night",
+  "2026-12-08",
+  "--slot",
+  "0",
+  "--dry-run"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "home-dry-1-block"
+ }
+}

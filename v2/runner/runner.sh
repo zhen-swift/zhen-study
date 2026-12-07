@@ -11,7 +11,11 @@
 #     done/ failed/   finished jobs, each with its .log beside it
 #     data/      what the harness writes; pulled to the MacBook by /study-sync
 #     logs/runner.ndjson   one line per decision and per job, with zone, UTC offset and repo commit
-#     PAUSE      if this file exists, nothing new starts
+#     PAUSE      if this file exists, nothing new starts (the admin's: /study-run stop and resume)
+#     logs/HALTED   the runner's own stop, with its reason: two failed jobs in a row, or two jobs in a row whose log
+#                carries a run warning (phase 2's first blocks, 2026-12-07: three failed before anyone looked).
+#                Nothing new starts until it is removed; /study-run resume removes it
+#     logs/streak   "<failed in a row> <warned in a row>", kept for that rule
 set -o pipefail   # not -u: macOS bash 3.2 treats an empty array as unset
 S=/Users/Shared/zhen-study2
 R="$S/repo"
@@ -34,7 +38,7 @@ for j in running/*.json; do
   mv "$j" failed/ && log "{\"t\":\"$(now)\",\"event\":\"interrupted\",\"job\":\"$(basename "$j")\"}"
 done
 
-[ -e PAUSE ] && { sleep 60; exit 0; }
+{ [ -e PAUSE ] || [ -e logs/HALTED ]; } && { sleep 60; exit 0; }
 
 zone="$(readlink /etc/localtime | sed 's#.*/zoneinfo/##')"
 ntp="$(sntp -t 3 time.apple.com 2>/dev/null | awk 'END{print $1}')"
@@ -43,7 +47,8 @@ commit="$(git -C "$R" rev-parse --short HEAD 2>/dev/null || echo none)"
 for j in queue/*.json; do
   [ -e "$j" ] || { sleep 60; exit 0; }            # empty queue
   arm="$(jq -r .arm "$j")"; mins="$(jq -r '.minutes // 30' "$j")"
-  verdict="$("$PY" "$R/v2/runner/window.py" "$arm" "$mins" "$ntp")"; code=$?
+  night="$(jq -r '.night // ""' "$j")"; slot="$(jq -r 'if .slot == null then "" else .slot end' "$j")"
+  verdict="$("$PY" "$R/v2/runner/window.py" "$arm" "$mins" "$ntp" "$night" "$slot")"; code=$?
   [ $code -eq 0 ] && break                         # this job may run now
   [ $code -eq 2 ] && { log "$verdict"; mv "$j" failed/; }
   j=""                                             # not now: try the next job (a testbed job can run by day)
@@ -63,5 +68,19 @@ envs=(); while IFS= read -r kv; do envs+=("$kv"); done < <(jq -r '.env // {} | t
 args=(); while IFS= read -r a; do args+=("$a"); done < <(jq -r '.argv[]' "running/$name.json")
 ( cd "$R" && env "${envs[@]}" "$PY" "${args[@]}" ) > "running/$name.log" 2>&1; rc=$?
 dest=done; [ $rc -eq 0 ] || dest=failed
+warned=0; grep -q ' warnings: ' "running/$name.log" && warned=1
 mv "running/$name.json" "running/$name.log" "$dest/"
-log "{\"t\":\"$(now)\",\"event\":\"end\",\"job\":\"$name\",\"exit\":$rc,\"to\":\"$dest\"}"
+log "{\"t\":\"$(now)\",\"event\":\"end\",\"job\":\"$name\",\"exit\":$rc,\"to\":\"$dest\",\"warned\":$warned}"
+
+read -r fails warns < logs/streak 2>/dev/null; fails=${fails:-0}; warns=${warns:-0}
+if [ $rc -ne 0 ]; then fails=$((fails + 1)); else fails=0; fi
+if [ $rc -eq 0 ] && [ $warned -eq 1 ]; then warns=$((warns + 1)); elif [ $rc -eq 0 ]; then warns=0; fi
+echo "$fails $warns" > logs/streak
+why=""
+[ $fails -ge 2 ] && why="$fails jobs failed in a row, the last $name"
+[ $warns -ge 2 ] && why="$warns jobs in a row carry run warnings, the last $name"
+if [ -n "$why" ]; then
+  printf '%s · %s\n' "$(now)" "$why" > logs/HALTED
+  echo "0 0" > logs/streak
+  log "{\"t\":\"$(now)\",\"event\":\"halted\",\"why\":\"$why\"}"
+fi

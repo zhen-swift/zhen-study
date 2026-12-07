@@ -11,6 +11,8 @@ import os
 
 SCHEMA_VERSION = 1
 KINDS = {"block", "run"}
+#: The home network's committed records (phase 3 and priming), built by `home.py`: hashed, allow-listed.
+HOME_KINDS = {"home_block", "home_run", "priming_scan"}
 TOOLS = {"zhen", "nmap"}
 PRIVILEGES = {"user", "root"}
 CACHE = {"cold", "warm"}
@@ -21,6 +23,16 @@ COMMON = {"schema_version": int, "study": int, "kind": str, "phase": int, "block
           "dry_run": bool, "written_at": str}
 BLOCK = {"seed": int, "dispersion": int, "flush_policy": str, "order": list, "manifest": dict,
          "provenance": dict, "priming": (dict, type(None)), "testbed_apply": dict}
+HOME_BLOCK = {"salt_id": str, "seed": int, "night": str, "slot": int, "order": list, "provenance": dict,
+              "scanner": str, "store": dict, "flush_at_start": dict}
+HOME_RUN = {"salt_id": str, "run_id": str, "index": int, "night": str, "slot": int, "condition": dict, "argv": list,
+            "cache_state": str, "history": dict, "thermal": dict, "wifi": dict, "exit_status": int,
+            "wall_clock_seconds": float, "wall_clock_source": str, "started_at_unix": float,
+            "finished_at_unix": float, "binary_sha256": (str, type(None)), "parsed": dict, "capture": dict,
+            "warnings": list, "exclusion": (str, type(None))}
+PRIMING = {"salt_id": str, "run_id": str, "night": str, "slot": int, "condition": dict, "argv": list,
+           "exit_status": int, "wall_clock_seconds": float, "scanner": str, "store": dict, "parsed": dict,
+           "warnings": list}
 RUN = {"run_id": str, "index": int, "condition": dict, "argv": list, "env": dict, "cache_state": str,
        "history": dict, "thermal": dict, "flush": (dict, type(None)), "exit_status": int,
        "wall_clock_seconds": float, "wall_clock_source": str, "started_at_unix": float, "finished_at_unix": float,
@@ -46,6 +58,8 @@ def validate(r):
         problems.append(f"schema_version {r.get('schema_version')!r}")
     if r.get("study") != 2:
         problems.append("study is not 2")
+    if r.get("kind") in HOME_KINDS:
+        return problems + _home(r)
     if r.get("kind") not in KINDS:
         problems.append(f"kind {r.get('kind')!r}")
     if r.get("phase") not in (1, 2):
@@ -89,6 +103,35 @@ def validate(r):
         cap = r.get("capture") or {}
         if cap.get("status") not in ("ok", "stubbed"):
             problems.append(f"capture {cap.get('status')!r}")
+    return problems
+
+
+def _home(r):
+    problems = []
+    if r.get("phase") != 3:
+        problems.append(f"phase {r.get('phase')!r}")
+    kind = r["kind"]
+    _types(r, {"home_block": HOME_BLOCK, "home_run": HOME_RUN, "priming_scan": PRIMING}[kind], problems)
+    found = (r.get("parsed") or {}).get("found") or []
+    if any(not (isinstance(a, str) and a.startswith("h-") and len(a) == 18) for a in found):
+        problems.append("parsed.found holds something that is not a salted hash")
+    if kind == "home_block":
+        if not (r.get("provenance") or {}).get("binary_matches_freeze"):
+            problems.append("binary is not the frozen one")
+        if (r.get("provenance") or {}).get("repo_dirty") and not r.get("dry_run"):
+            problems.append("repo dirty")
+    if kind == "home_run":
+        c = r.get("condition") or {}
+        if c.get("phase") != 3 or c.get("tool") not in TOOLS or c.get("privilege") not in PRIVILEGES:
+            problems.append(f"condition {c.get('id')!r} is not a phase 3 condition")
+        if r.get("cache_state") not in CACHE:
+            problems.append(f"cache_state {r.get('cache_state')!r}")
+        if r.get("wall_clock_source") != "harness_monotonic":
+            problems.append("wall clock not the harness's")
+        if not (r.get("parsed") or {}).get("ok") and r.get("exclusion") is None:
+            problems.append("unparseable output without an exclusion")
+        if (r.get("capture") or {}).get("status") != "ok":
+            problems.append(f"capture {(r.get('capture') or {}).get('status')!r}")
     return problems
 
 
