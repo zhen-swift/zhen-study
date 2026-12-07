@@ -569,3 +569,15 @@ Phase 2 since the hardening: `p2-d1-block-025` (flush per block, `334045b`) and 
 warning (root zhen warm included), none excluded. `neighbour_table` before each run: the block's cold first run
 saw 0 of the 10 manifest addresses, each warm run 10 of 10.
 ·  Evidence: the mini's `done/0000-preflight-20261207-1231.log`, `data/phase2/runs.ndjson`
+
+## 2026-12-07 · Wi-Fi on the mini, on JC's word
+What: JC asked for the mini's Wi-Fi to be on and to auto-connect, toward a Wi-Fi arm after phase 3 (not yet
+registered). `networksetup -setairportpower en1 on` as the admin account, no sudo (hub script
+`Mini/.run/2026-12-07-1330-wifi-on.sh`). It auto-joined its one saved network within ~6 s: 802.11ax, 5 GHz
+channel 132 at 80 MHz, −74 dBm, MCS 4, 143 Mbps, WPA2. Its address is **10.10.20.71, the old subnet, not
+`home.cidr`**. Ethernet `en0` stays first in the service order and keeps the default route and the route to
+10.10.30.0/24, so every home scan still leaves by `en0`; the two networks share no subnet. Until decided otherwise,
+`wdutil` will report this radio's channel as `ok`: a channel of the other network's access point, not the scanned
+network's.
+·  Open: a Wi-Fi arm needs an SSID that serves 10.10.30.0/24, and needs Wi-Fi off during phase 3's Ethernet blocks
+if it is on the same subnet.
