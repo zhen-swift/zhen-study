@@ -1,2 +1,2 @@
-S6
-S6 pilot gate met 2026-12-04; phase 2 spinners continuous; v2/analysis/phase2.py committed (LEDGER). Next: JC reviews phase2.py choices, push, /study-run phase2.
+S7
+Phase 2 queued 2026-12-07: 240 jobs, v2/jobs/phase2-493084570/ (LEDGER). Next: check the first block's records, then let it run (~3 days); priming (S8) needs a generator before phase 3.

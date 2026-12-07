@@ -1,0 +1,23 @@
+{
+ "id": "phase2-0215-p2-d500-run-000",
+ "arm": "testbed",
+ "minutes": 58,
+ "argv": [
+  "v2/harness/run_block.py",
+  "--phase",
+  "2",
+  "--block",
+  "p2-d500-run-000",
+  "--dispersion",
+  "500",
+  "--flush",
+  "run",
+  "--seed",
+  "321860224",
+  "--block-index",
+  "0"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "phase2-0215-p2-d500-run-000"
+ }
+}
