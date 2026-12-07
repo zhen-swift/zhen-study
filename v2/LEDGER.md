@@ -484,3 +484,14 @@ with it) ~70 h.
 ·  Before leaving it to run: the first block's records synced and checked (`check.py`; root zhen runs carry
 `capture.wire.arp_requests_by_sender` with the mini's address and are not excluded).
 ·  Evidence: `v2/jobs/phase2-493084570/`, this commit
+
+## 2026-12-07 · S7 · the first three blocks stopped before any run; the bridge's address now read from `ifconfig`
+What: `phase2-0001`–`0003` (11:25–11:26 `-0600`) each applied the testbed and stopped with "no address on bridge100":
+`scanner_address()` (added in `408f0b3`, never run on the mini before phase 2) asked `ipconfig getifaddr`, which
+knows only interfaces IPConfiguration manages; vmnet configures the bridge (`ifconfig bridge100`: `inet
+192.168.64.1`, the sender the pilot's captures showed). No run record was written; their `data/phase2/raw/` and
+`stores/` folders are empty. `PAUSE` was set at 11:26; the three were the only jobs to start.
+Fix: `scanner_address()` reads `inet` from `ifconfig bridge100`; a test pins the mini's output. Harness tests 34.
+The repo is re-pinned to this commit, the three jobs re-queued under their own names (they sort first, so the order
+is the design's), `PAUSE` removed. Their failed copies stay in the mini's `failed/`.
+·  Evidence: the three logs in the mini's `failed/`, this commit

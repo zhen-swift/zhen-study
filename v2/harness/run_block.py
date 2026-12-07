@@ -115,9 +115,15 @@ def host_conditions():
 ARP_REQUEST_LINE = re.compile(r"ARP, Request who-has \S+ tell (\d+\.\d+\.\d+\.\d+)")
 
 
+INET_LINE = re.compile(r"^\s*inet (\d+\.\d+\.\d+\.\d+) ", re.M)
+
+
 def scanner_address():
-    """The mini's own address on the testbed's bridge: the sender of every ARP request the scanner makes."""
-    return text(["ipconfig", "getifaddr", C.IFACE])
+    """The mini's own address on the testbed's bridge: the sender of every ARP request the scanner makes. Read from
+    `ifconfig`: vmnet configures the bridge, so `ipconfig getifaddr` knows nothing of it (phase 2's first blocks,
+    2026-12-07)."""
+    m = INET_LINE.search(text(["ifconfig", C.IFACE]) or "")
+    return m.group(1) if m else None
 
 
 def arp_requests_by_sender(pcap):

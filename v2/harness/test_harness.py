@@ -224,6 +224,11 @@ class Records(unittest.TestCase):
             R.append(Path("/nonexistent/never-written.ndjson"), self.run_record(kind="nonsense"))
 
 
+def inspect_source(f):
+    import inspect
+    return inspect.getsource(f)
+
+
 class ArpFromScanner(unittest.TestCase):
     """PROTOCOL-v2 §3 (H3), §7: a root zhen run counts only with ARP from the scanner in its capture."""
 
@@ -246,6 +251,16 @@ class ArpFromScanner(unittest.TestCase):
         self.assertFalse(run_block.no_arp_from_scanner(root, cap({}), True))  # stubbed (dry runs only)
         self.assertFalse(run_block.no_arp_from_scanner(user, cap({}), False))  # only root zhen is held to it
         self.assertFalse(run_block.no_arp_from_scanner(nmap, cap({}), False))
+
+    def test_scanner_address_from_ifconfig(self):
+        import run_block
+        # `ifconfig bridge100` on the mini, 2026-12-07; `ipconfig getifaddr bridge100` printed nothing there
+        out = ("bridge100: flags=8a63<UP,BROADCAST,SMART,RUNNING,ALLMULTI,SIMPLEX,MULTICAST> mtu 1500\n"
+               "\tinet 192.168.64.1 netmask 0xffffff00 broadcast 192.168.64.255\n"
+               "\tinet6 fe80::1%bridge100 prefixlen 64 scopeid 0x13\n\tstatus: active\n")
+        self.assertEqual(run_block.INET_LINE.search(out).group(1), "192.168.64.1")
+        self.assertIsNone(run_block.INET_LINE.search("bridge100: flags=8822\n\tstatus: inactive\n"))
+        self.assertNotIn('"ipconfig"', inspect_source(run_block.scanner_address))
 
     def test_main_records_and_applies_it(self):
         import inspect

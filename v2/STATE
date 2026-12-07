@@ -1,2 +1,2 @@
 S7
-Phase 2 queued 2026-12-07: 240 jobs, v2/jobs/phase2-493084570/ (LEDGER). Next: check the first block's records, then let it run (~3 days); priming (S8) needs a generator before phase 3.
+Phase 2 queued 2026-12-07: 240 jobs, v2/jobs/phase2-493084570/; first three re-queued after the bridge-address fix (LEDGER). Next: check the first block's records, then let it run (~3 days); priming (S8) and phase 3 need their home-network jobs built.
