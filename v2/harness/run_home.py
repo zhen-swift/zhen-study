@@ -63,12 +63,28 @@ def home_address():
     return m.group(1) if m else None
 
 
-def ntp_offset():
-    out = B.text(["sntp", "-t", "3", "time.apple.com"]) or ""
+def parse_sntp(out):
+    """The offset in seconds from `sntp`'s last line ("-0.015979 +/- 0.044703 time.apple.com 17.253.12.37"), as
+    runner.sh reads it; None if there is none."""
+    lines = [l for l in (out or "").splitlines() if l.strip()]
     try:
-        return float(out.split()[0]) if out else None
+        return float(lines[-1].split()[0]) if lines else None
     except ValueError:
         return None
+
+
+def ntp_offset(tries=3):
+    """`sntp`, up to three tries: one failed answer (seen 2026-12-07, the preflight) must not stop a home block."""
+    for attempt in range(tries):
+        try:
+            p = subprocess.run(["sntp", "-t", "3", "time.apple.com"], capture_output=True, text=True, timeout=15)
+            offset = parse_sntp(p.stdout)
+        except (OSError, subprocess.TimeoutExpired):
+            offset = None
+        if offset is not None:
+            return offset
+        time.sleep(2)
+    return None
 
 
 def check_window(minutes, ntp):

@@ -171,6 +171,15 @@ BLUETOOTH
         self.assertIsNone(w["channel_utilisation_percent"])                        # the mini, 2026-12-07
 
 
+class Ntp(unittest.TestCase):
+    def test_parse_sntp(self):
+        import run_home
+        self.assertEqual(run_home.parse_sntp("-0.015979 +/- 0.044703 time.apple.com 17.253.12.37\n"), -0.015979)
+        self.assertEqual(run_home.parse_sntp("sntp: noise\n+0.002 +/- 0.01 time.apple.com 1.2.3.4\n"), 0.002)
+        self.assertIsNone(run_home.parse_sntp(""))
+        self.assertIsNone(run_home.parse_sntp("sntp: Exchange failed: timed out\n"))
+
+
 class Designs(unittest.TestCase):
     def test_priming_one_per_slot_per_night(self):
         js = G.home_jobs("priming", 1, CONFIG, "2026-12-09")
