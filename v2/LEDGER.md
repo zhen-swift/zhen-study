@@ -556,3 +556,16 @@ Open for JC: R3's set includes zhen default's own probe answers, so on those add
 can only exceed it on what unprivileged nmap found. That is one reading of "those that answered any probe it sent,
 in any condition of the block"; the stricter alternative counts only probes zhen sent.
 ·  Evidence: this commit
+
+## 2026-12-07 · S8 · preflight passes on the third try; first phase 2 blocks under the hardening are clean
+What: the first preflight (`334045b`) failed one check of its own making: `/usr/bin/python3` is Apple's shim and
+`sys.executable` names the Command Line Tools' interpreter; the check now asks "not Homebrew's" (`cbfec92`, which
+also records no utilisation when Wi-Fi is off: the radio reports "CCA 0 %"). The second failed on one `sntp` that
+answered nothing (five in a row answered at once afterwards); `run_home` would have failed a whole home block on
+it, so NTP is now read with up to three tries and parsed as the runner parses it (`1786fea`). The third passed all
+21 checks: grants, bridge and home addresses, private folder 700, salt `0f2863ab`, Wi-Fi off (`not_applicable`),
+NTP −10 ms. The two failed preflights never reached a scan.
+Phase 2 since the hardening: `p2-d1-block-025` (flush per block, `334045b`) and `p2-d50-run-013`: 24 runs, no
+warning (root zhen warm included), none excluded. `neighbour_table` before each run: the block's cold first run
+saw 0 of the 10 manifest addresses, each warm run 10 of 10.
+·  Evidence: the mini's `done/0000-preflight-20261207-1231.log`, `data/phase2/runs.ndjson`
