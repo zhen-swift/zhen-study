@@ -581,3 +581,13 @@ channel 132 at 80 MHz, −74 dBm, MCS 4, 143 Mbps, WPA2. Its address is **10.10.
 network's.
 ·  Open: a Wi-Fi arm needs an SSID that serves 10.10.30.0/24, and needs Wi-Fi off during phase 3's Ethernet blocks
 if it is on the same subnet.
+
+## 2026-12-07 · Wi-Fi on the study subnet, then off until the Wi-Fi arm
+What: JC joined the mini to "JC's Network", now first among its saved networks: 10.10.30.9 by DHCP, 802.11be,
+5 GHz channel 100 at 80 MHz, −34 dBm / −96 dBm, MCS 11, 1200 Mbps. On the same subnet as `en0`, `en0` kept the
+default route and the route to 10.10.30.0/24, but the mini then held a second address in `home.cidr` (its broadcasts
+bridged onto the wire would put it in the pseudo-ground truth, and nmap would report it) and a neighbour table with
+per-interface duplicates (the router on both `en0` and `en1`), a path 0.8.1 was never tested on. So the radio is off
+again (`Mini/.run/2026-12-07-1400-wifi-off-keep-saved.sh`, no sudo), both networks kept, before tonight's home dry
+run. The Wi-Fi arm turns it on, with Ethernet unplugged, and `home.interface` set to `en1` in a dated `config.json`
+commit. Suggested to JC: a DHCP reservation for 10.10.30.9, as `en0` has for 10.10.30.100.
