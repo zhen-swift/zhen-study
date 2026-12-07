@@ -167,6 +167,8 @@ BLUETOOTH
         w = H.parse_wdutil(self.OFF)
         self.assertEqual(w["status"], "not_applicable")
         self.assertIn("off", w["reason"].lower())
+        w = H.parse_wdutil(self.OFF.replace("Channel              : None", "CCA                  : 0 %\n    Channel              : None"))
+        self.assertIsNone(w["channel_utilisation_percent"])                        # the mini, 2026-12-07
 
 
 class Designs(unittest.TestCase):

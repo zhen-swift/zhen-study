@@ -245,6 +245,8 @@ def parse_wdutil(text):
         cca = float(m.group(1)) if m else None
     associated = bool(section.get("channel")) and section.get("op_mode", "").upper() not in ("", "NONE")
     status = "ok" if cca is not None and associated else "not_applicable"
+    if status != "ok":
+        cca = None          # a radio that is off reports "CCA : 0 %": not a measurement
     reason = None if status == "ok" else (
         "Wi-Fi is off" if section.get("power", "").lower().startswith("off") else
         "Wi-Fi is not associated: the mini scans over Ethernet" if not associated else "no CCA in wdutil info")

@@ -38,7 +38,10 @@ def checks():
     prov = B.provenance()
     check("frozen binary", prov["binary_matches_freeze"], (prov["binary_sha256"] or "")[:16])
     check("repo clean", not prov["repo_dirty"], (prov["repo_commit"] or "")[:7])
-    check("python is Apple's", sys.executable == "/usr/bin/python3", sys.executable)
+    # /usr/bin/python3 is Apple's shim: it runs the Command Line Tools' (or Xcode's) interpreter, which is what
+    # sys.executable names. The point is "not Homebrew's" (runner.sh: Python.app loses hardware addresses).
+    apple = sys.executable.startswith(("/usr/bin/", "/Library/Developer/CommandLineTools/", "/Applications/Xcode"))
+    check("python is Apple's, not Homebrew's", apple, sys.executable)
     for binary in sorted({C.ZHEN, C.NMAP, "/usr/sbin/tcpdump", B.ARP, "/usr/bin/wdutil"}):
         code = subprocess.run(["sudo", "-n", "-l", binary], capture_output=True).returncode
         check(f"sudo -n {Path(binary).name}", code == 0, binary)
