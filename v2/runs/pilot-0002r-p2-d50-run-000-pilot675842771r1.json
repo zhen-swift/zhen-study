@@ -1,0 +1,24 @@
+{
+ "id": "pilot-0002r-p2-d50-run-000-pilot675842771r1",
+ "arm": "testbed",
+ "minutes": 58,
+ "argv": [
+  "v2/harness/run_block.py",
+  "--phase",
+  "2",
+  "--block",
+  "p2-d50-run-000-pilot675842771r1",
+  "--dispersion",
+  "50",
+  "--flush",
+  "run",
+  "--seed",
+  "1655408660",
+  "--block-index",
+  "0",
+  "--pilot"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "pilot-0002r-p2-d50-run-000-pilot675842771r1"
+ }
+}

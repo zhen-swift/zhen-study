@@ -1,0 +1,22 @@
+ok   frozen binary: e10ac616ae298df4
+ok   repo clean: cbfec92
+ok   python is Apple's, not Homebrew's: /Library/Developer/CommandLineTools/usr/bin/python3
+ok   sudo -n nmap: /opt/homebrew/bin/nmap
+ok   sudo -n wdutil: /usr/bin/wdutil
+ok   sudo -n zhen: /usr/local/zhen-study2/zhen
+ok   sudo -n arp: /usr/sbin/arp
+ok   sudo -n tcpdump: /usr/sbin/tcpdump
+ok   thermal readable: 0
+ok   neighbour table readable
+ok   writable /Users/Shared/zhen-study2/data: /Users/Shared/zhen-study2/data
+ok   writable /Users/Shared/zhen-study2/captures: /Users/Shared/zhen-study2/captures
+ok   testbed address on bridge100: 192.168.64.1
+ok   netbed2 status
+ok   home address on en0 in home.cidr: yes
+ok   the runner's own home check sees the same address: same
+ok   private folder mode 700, writable: 0o700
+ok   salt: salt_id 0f2863ab
+ok   wdutil runs: not_applicable: Wi-Fi is off
+FAIL NTP offset known: None
+ok   tcpdump present
+{"preflight": "failed", "failed": ["NTP offset known"], "wifi": {"status": "not_applicable", "reason": "Wi-Fi is off", "channel_utilisation_percent": null, "power": "Off [Off]", "op_mode": "None", "channel": "None", "rssi": "0 dBm", "noise": "0 dBm", "phy_mode": "None"}}

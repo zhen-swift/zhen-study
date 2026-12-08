@@ -591,3 +591,23 @@ per-interface duplicates (the router on both `en0` and `en1`), a path 0.8.1 was 
 again (`Mini/.run/2026-12-07-1400-wifi-off-keep-saved.sh`, no sudo), both networks kept, before tonight's home dry
 run. The Wi-Fi arm turns it on, with Ethernet unplugged, and `home.interface` set to `en1` in a dated `config.json`
 commit. Suggested to JC: a DHCP reservation for 10.10.30.9, as `en0` has for 10.10.30.100.
+
+## 2026-12-08 · S7–S8 · sync: phase 2 at 113 of 240; the home dry run passed; priming generated
+What: /study-sync at 09:55 CST. Copied `data/` (phase 2's `runs.ndjson`, 1,460 rows: 117 block records and 1,343
+runs, from 116 job files: 113 done, 3 failed on 2026-12-07 and re-run under the hardening; their blocks were
+recorded once, by the re-run), `logs/runner.ndjson`, and the job files and logs in `done/` and `failed/` (the
+pilot's included, never committed before). Every done phase 2 job has its rows; no failure since the 12:27
+preflight on 2026-12-07. One run carries a warning (`p2-d1-block-007`, `p2.zhen.root`: `discovery
+stage.late_replies missing`), the known 0.8.1 field, recorded before the harness made it optional for root; it did not trip the
+streak. No exclusions. Privacy: no address in `home.cidr`, no binary file; lima VM hardware addresses rewritten to
+`vm-` hashes and the host bridge's (and broadcast) to `redacted-host-mac` by `privacy.py --rewrite`; recheck 0
+hits.
+Home dry run, night 2026-12-08 (`v2/jobs/homedry-212982686/`): all four jobs ran in their own slot (00:05, 00:06,
+02:01, 04:03 CST) and exited 0; store 0 → 7 → 14 lines; NTP within 1 ms; Wi-Fi `not_applicable`. Committed records
+in `v2/data/dryrun/home/` carry only `h-` hashes (10 rows, 2 priming). The home LAN had **2 devices** that answered
+or sent anything at night. nmap reports a third address, the mini itself (the block's `scanner` hash); `phase3.py`
+already removes it from every run's finds. `v2/analysis/phase3.py --include-dry` runs end to end on these records
+(its verdicts on 2 dry blocks are not evidence). Observed, not tested: zhen default took 2.04–2.06 s, warm or cold,
+against nmap user T4's 1.72–1.76 s; on a near-empty /24, R1 against T4 may genuinely fail.
+Priming: `v2/jobs/priming-23173870/` (21 jobs, seed 23173870, nights 2026-12-09 to 2026-12-15, one zhen default
+scan per slot, `p3.zhen.default`'s argv, into the private live store `private/home`, separate from the dry run's).

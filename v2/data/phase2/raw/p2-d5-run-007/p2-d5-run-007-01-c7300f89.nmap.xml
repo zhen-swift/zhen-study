@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///opt/homebrew/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Mon Dec  7 16:30:42 2026 as: /opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d5-run-007/p2-d5-run-007-01-c7300f89.nmap.xml -&#45;reason -T4 192.168.64.0/24 -->
+<nmaprun scanner="nmap" args="/opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d5-run-007/p2-d5-run-007-01-c7300f89.nmap.xml -&#45;reason -T4 192.168.64.0/24" start="1796682642" startstr="Mon Dec  7 16:30:42 2026" version="7.993" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.1" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="291" rttvar="5000" to="100000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="192.168.64.2" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="100160" rttvar="5692" to="122928"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="192.168.64.4" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="151816" rttvar="199" to="152612"/>
+</host>
+<runstats><finished time="1796682694" timestr="Mon Dec  7 16:31:34 2026" summary="Nmap done at Mon Dec  7 16:31:34 2026; 256 IP addresses (3 hosts up) scanned in 51.79 seconds" elapsed="51.79" exit="success"/><hosts up="3" down="253" total="256"/>
+</runstats>
+</nmaprun>

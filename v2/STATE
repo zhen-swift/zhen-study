@@ -1,2 +1,2 @@
 S7
-Phase 2 running (240 jobs, v2/jobs/phase2-493084570/). Hardening and the home arm committed 2026-12-07; home dry run queued for the night of 2026-12-08 (LEDGER). Next: read the dry run, queue priming (nights 9-15 Dec), phase3.py before phase 3 (nights 16-25 Dec).
+Phase 2 running (240 jobs, v2/jobs/phase2-493084570/), 113 done at the 2026-12-08 sync. Home dry run passed 2026-12-08; priming queued for nights 9-15 Dec (v2/jobs/priming-23173870/). Next: phase 2 ends ~9 Dec, phase3.py final before 16 Dec, then phase 3 (nights 16-25 Dec).

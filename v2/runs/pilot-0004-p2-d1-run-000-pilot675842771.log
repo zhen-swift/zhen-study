@@ -1,0 +1,9 @@
+block p2-d1-run-000-pilot675842771: phase 2, d1, flush per run, seed 445961835 (pilot)
+  order: p2.nmap.user.T4 p2.zhen.product p2.zhen.first p2.nmap.root.T5 p2.zhen.root p2.nmap.root.T4 p2.nmap.user.T3 p2.zhen.default p2.nmap.user.T5 p2.nmap.root.T2 p2.zhen.learned p2.nmap.root.T3 p2.nmap.user.T2
+  priming 1/5: 8 hosts, 2.12s
+  priming 2/5: 8 hosts, 2.13s
+  priming 3/5: 8 hosts, 2.13s
+  priming 4/5: 8 hosts, 2.27s
+  priming 5/5: 8 hosts, 2.25s
+testbed idle (exit 0): netbed1: spinner inactive netbed2: spinner inactive netbed3: spinner inactive netbed4: spinner inactive netbed5: spinner inactive
+thermal pressure 2 for 900s: the block stops here

@@ -1,0 +1,62 @@
+{
+ "design": "priming",
+ "seed": 23173870,
+ "generator": "v2/harness/generate.py",
+ "config": {
+  "phase1": {
+   "blocks_per_cell": 20
+  },
+  "phase2": {
+   "blocks_per_cell": 30
+  },
+  "testbed": {
+   "_what": "The virtual network inside the mini (phases 1 and 2). Never leaves the machine, so it runs at any time.",
+   "cidr": "192.168.64.0/24",
+   "interface": "bridge100"
+  },
+  "home": {
+   "_what": "The home-network arm (phase 3 and history priming). Scanned only inside the window, on the mini's own clock.",
+   "cidr": "10.10.30.0/24",
+   "interface": "en0",
+   "window": {
+    "start": "00:00",
+    "end": "06:00"
+   },
+   "slots_per_night": 3,
+   "blocks": 30,
+   "priming_nights": 7
+  }
+ },
+ "start": "2026-12-09",
+ "conditions": [
+  "p3.zhen.default",
+  "p3.zhen.root",
+  "p3.nmap.root.T5",
+  "p3.nmap.user.T4"
+ ],
+ "jobs": 21,
+ "minutes": 105,
+ "order": [
+  "home-priming-n01-s0",
+  "home-priming-n01-s1",
+  "home-priming-n01-s2",
+  "home-priming-n02-s0",
+  "home-priming-n02-s1",
+  "home-priming-n02-s2",
+  "home-priming-n03-s0",
+  "home-priming-n03-s1",
+  "home-priming-n03-s2",
+  "home-priming-n04-s0",
+  "home-priming-n04-s1",
+  "home-priming-n04-s2",
+  "home-priming-n05-s0",
+  "home-priming-n05-s1",
+  "home-priming-n05-s2",
+  "home-priming-n06-s0",
+  "home-priming-n06-s1",
+  "home-priming-n06-s2",
+  "home-priming-n07-s0",
+  "home-priming-n07-s1",
+  "home-priming-n07-s2"
+ ]
+}

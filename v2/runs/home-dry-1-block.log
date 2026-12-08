@@ -1,0 +1,7 @@
+block p3-dry212982686-s0: night 2026-12-08 slot 0, seed 787744638 (dry run)
+  order: p3.zhen.default p3.zhen.root p3.nmap.user.T4 p3.nmap.root.T5
+  0 p3.zhen.default    cold    2.04s  2 found, 2 senders, wifi not_applicable
+  1 p3.zhen.root       warm    2.07s  2 found, 2 senders, wifi not_applicable
+  2 p3.nmap.user.T4    warm    1.76s  2 found, 2 senders, wifi not_applicable
+  3 p3.nmap.root.T5    warm    2.78s  3 found, 2 senders, wifi not_applicable
+block p3-dry212982686-s0 done: 4 runs; NTP 0.000554 -> 0.000727
