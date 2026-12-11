@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///opt/homebrew/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Wed Dec  9 06:04:47 2026 as: /opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d5-block-004/p2-d5-block-004-01-ee882451.nmap.xml -&#45;reason -T2 192.168.64.0/24 -->
+<nmaprun scanner="nmap" args="/opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d5-block-004/p2-d5-block-004-01-ee882451.nmap.xml -&#45;reason -T2 192.168.64.0/24" start="1796817887" startstr="Wed Dec  9 06:04:47 2026" version="7.993" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.1" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="104" rttvar="5000" to="400000"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="192.168.64.2" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="100146" rttvar="100146" to="500730"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.3" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1102253" rttvar="1102253" to="5511265"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.4" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1154260" rttvar="274708" to="2253092"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.5" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1152871" rttvar="864675" to="4611571"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="192.168.64.6" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="230332" rttvar="230332" to="1151660"/>
+</host>
+<host><status state="up" reason="syn-ack" reason_ttl="0"/>
+<address addr="192.168.64.7" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="230341" rttvar="39" to="400000"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.8" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1331719" rttvar="562408" to="3581351"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.9" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1331747" rttvar="749652" to="4330355"/>
+</host>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.10" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="1501640" rttvar="267678" to="2572352"/>
+</host>
+<runstats><finished time="1796819699" timestr="Wed Dec  9 06:34:59 2026" summary="Nmap done at Wed Dec  9 06:34:59 2026; 256 IP addresses (10 hosts up) scanned in 1812.42 seconds" elapsed="1812.42" exit="success"/><hosts up="10" down="246" total="256"/>
+</runstats>
+</nmaprun>

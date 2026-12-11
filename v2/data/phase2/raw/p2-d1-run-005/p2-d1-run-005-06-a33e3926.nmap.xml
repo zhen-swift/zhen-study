@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///opt/homebrew/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Wed Dec  9 11:47:10 2026 as: /opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d1-run-005/p2-d1-run-005-06-a33e3926.nmap.xml -&#45;reason -T3 192.168.64.0/24 -->
+<nmaprun scanner="nmap" args="/opt/homebrew/bin/nmap -sn -oX /Users/Shared/zhen-study2/data/phase2/raw/p2-d1-run-005/p2-d1-run-005-06-a33e3926.nmap.xml -&#45;reason -T3 192.168.64.0/24" start="1796838430" startstr="Wed Dec  9 11:47:10 2026" version="7.993" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host><status state="up" reason="conn-refused" reason_ttl="0"/>
+<address addr="192.168.64.1" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<times srtt="216" rttvar="107" to="100000"/>
+</host>
+<runstats><finished time="1796838454" timestr="Wed Dec  9 11:47:34 2026" summary="Nmap done at Wed Dec  9 11:47:34 2026; 256 IP addresses (1 host up) scanned in 23.66 seconds" elapsed="23.66" exit="success"/><hosts up="1" down="255" total="256"/>
+</runstats>
+</nmaprun>

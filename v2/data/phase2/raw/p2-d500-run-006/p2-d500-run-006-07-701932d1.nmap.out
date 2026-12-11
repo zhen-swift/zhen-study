@@ -1,0 +1,12 @@
+Starting Nmap 7.993 ( https://nmap.org ) at 2026-12-09 03:43 -0600
+Nmap scan report for 192.168.64.1
+Host is up, received conn-refused (0.00030s latency).
+Nmap scan report for 192.168.64.2
+Host is up, received syn-ack (0.0021s latency).
+Nmap scan report for 192.168.64.4
+Host is up, received syn-ack (0.0051s latency).
+Nmap scan report for 192.168.64.6
+Host is up, received syn-ack (0.044s latency).
+Nmap scan report for 192.168.64.7
+Host is up, received syn-ack (0.038s latency).
+Nmap done: 256 IP addresses (5 hosts up) scanned in 15.76 seconds

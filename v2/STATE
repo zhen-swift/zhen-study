@@ -1,2 +1,2 @@
-S7
-Phase 2 running (240 jobs, v2/jobs/phase2-493084570/), 113 done at the 2026-12-08 sync. Home dry run passed 2026-12-08; priming queued for nights 9-15 Dec (v2/jobs/priming-23173870/). Next: phase 2 ends ~9 Dec, phase3.py final before 16 Dec, then phase 3 (nights 16-25 Dec).
+S8
+Phase 2 complete 2026-12-09 (240/240; S7 gate 2026-12-11). Priming (v2/jobs/priming-23173870/): nights 9-10 Dec done, 11 Dec lost to a power cut, 12-15 Dec queued. Next: JC decides a make-up priming night; phase3.py final; then phase 3 (nights 16-25 Dec, or 17-26 with the make-up night). phase2.py waits for S10.

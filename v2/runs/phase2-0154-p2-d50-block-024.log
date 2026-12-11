@@ -1,0 +1,22 @@
+block p2-d50-block-024: phase 2, d50, flush per block, seed 930894596
+  order: p2.zhen.product p2.nmap.user.T3 p2.nmap.user.T4 p2.nmap.user.T2 p2.nmap.user.T5 p2.nmap.root.T4 p2.zhen.first p2.nmap.root.T5 p2.zhen.default p2.zhen.root p2.nmap.root.T2 p2.nmap.root.T3 p2.zhen.learned
+  priming 1/5: 8 hosts, 2.02s
+  priming 2/5: 8 hosts, 2.03s
+  priming 3/5: 8 hosts, 2.03s
+  priming 4/5: 8 hosts, 1.41s
+  priming 5/5: 8 hosts, 2.13s
+   0 p2.zhen.product          cold    2.11s  8/10 
+   1 p2.nmap.user.T3          warm   31.42s  4/10 
+   2 p2.nmap.user.T4          warm   11.74s  4/10 
+   3 p2.nmap.user.T2          warm  403.85s  4/10 
+   4 p2.nmap.user.T5          warm   11.04s  3/10 
+   5 p2.nmap.root.T4          warm    6.13s  10/10 
+   6 p2.zhen.first            warm    2.03s  8/10 
+   7 p2.nmap.root.T5          warm    4.42s  10/10 
+   8 p2.zhen.default          warm    1.37s  8/10 
+   9 p2.zhen.root             warm    0.44s  10/10 
+  10 p2.nmap.root.T2          warm  480.78s  10/10 
+  11 p2.nmap.root.T3          warm    6.12s  10/10 
+  12 p2.zhen.learned          warm    0.41s  6/10 
+block p2-d50-block-024 done: 13 runs -> /Users/Shared/zhen-study2/data/phase2/runs.ndjson
+testbed idle (exit 0): netbed1: spinner inactive netbed2: spinner inactive netbed3: spinner inactive netbed4: spinner inactive netbed5: spinner inactive

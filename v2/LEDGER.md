@@ -611,3 +611,30 @@ already removes it from every run's finds. `v2/analysis/phase3.py --include-dry`
 against nmap user T4's 1.72–1.76 s; on a near-empty /24, R1 against T4 may genuinely fail.
 Priming: `v2/jobs/priming-23173870/` (21 jobs, seed 23173870, nights 2026-12-09 to 2026-12-15, one zhen default
 scan per slot, `p3.zhen.default`'s argv, into the private live store `private/home`, separate from the dry run's).
+
+## 2026-12-11 · S7 · gate passed: phase 2 complete, 240 of 240 blocks
+What: phase 2's last block ended 2026-12-09 16:45 CST. /study-sync 2026-12-11: `v2/data/phase2/runs.ndjson` holds
+240 block records (240 distinct ids) and 2,768 runs (176 blocks of 11 runs, 64 of 13), every cell
+(dispersion 1/5/50/500 × flush block/run) at exactly `phase2.blocks_per_cell` = 30. No exclusions; one run warning
+(the 2026-12-08 entry). Every phase 2 job file has its rows. Privacy: no address in `home.cidr`; lima VM hardware
+addresses rewritten to `vm-` hashes, the host bridge's and broadcast to `redacted-host-mac`; recheck 0 hits.
+The three jobs re-run on 2026-12-07 share their names with their failed first attempts, so `done/` and `failed/`
+on the mini each hold a `phase2-000{1,2,3}-….log`; in `v2/runs/` the re-run keeps the job's name and the first
+attempt is `….attempt1-failed.log`.
+Not done yet, on purpose: `v2/analysis/phase2.py` is not run until S10. `phase3.py`'s open choices (the
+2026-12-07 entry) are settled first, so phase 2's verdicts cannot inform them.
+
+## 2026-12-11 · S8 · power cuts; priming night 3 lost
+What: the mini lost power three times: rebooted 2026-12-10 15:50, 2026-12-11 10:03 and 14:56 CST. FileVault held it
+at the unlock prompt each time until JC unlocked it (11:12, ~15:00). No job was running at any cut (`running/`
+empty; the last job ended 2026-12-10 04:00), so no record or store was cut mid-write. Night 2026-12-11's three
+priming slots passed while it was locked; at 11:12 the runner refused all three ("missed, never run on a later
+night") into `failed/`, as `window.py` is built to. Priming so far: nights 9 and 10 Dec, 6 of 6 scans, exit 0,
+2 hosts each, store 0 → 42 lines (`v2/data/home/priming.ndjson`). Nights 12–15 Dec are queued, so as scheduled
+priming ends at **6 nights, not `home.priming_nights` = 7**. Put to JC: one make-up night (16 Dec, phase 3
+starting 17 Dec), or 6 nights recorded as the shortfall.
+Also: in the boot window, before the network was up, `sntp` printed a line whose first field is `}` and
+`window.py` raised on it (42 tracebacks in `runner.launchd.err`, none after). The runner reads that exit as
+"wait", so the effect was a delay, not a wrong run; NTP read cleanly three times at 15:30. The lima testbed VMs did
+not restart with the mini; phase 2 no longer needs them, but the preflight's `netbed2 status` check will fail until
+they are started or that check is limited to testbed pins.
