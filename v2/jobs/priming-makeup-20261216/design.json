@@ -1,0 +1,11 @@
+{
+ "design": "priming-makeup",
+ "night": "2026-12-16",
+ "jobs": [
+  "home-priming-n08-s0",
+  "home-priming-n08-s1",
+  "home-priming-n08-s2"
+ ],
+ "seed": null,
+ "why": "priming night 2026-12-11 lost to power cuts; JC chose one make-up night so priming has home.priming_nights = 7 nights (LEDGER 2026-12-11). Same argv as v2/jobs/priming-23173870/, written by hand: one night needs no shuffle"
+}

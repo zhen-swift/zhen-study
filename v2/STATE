@@ -1,2 +1,2 @@
 S8
-Phase 2 complete 2026-12-09 (240/240; S7 gate 2026-12-11). Priming (v2/jobs/priming-23173870/): nights 9-10 Dec done, 11 Dec lost to a power cut, 12-15 Dec queued. Next: JC decides a make-up priming night; phase3.py final; then phase 3 (nights 16-25 Dec, or 17-26 with the make-up night). phase2.py waits for S10.
+Phase 2 complete 2026-12-09 (240/240; S7 gate 2026-12-11). Priming (v2/jobs/priming-23173870/): nights 9-10 Dec done, 11 Dec lost to a power cut, 12-15 Dec queued. Make-up priming night 16 Dec (JC, 2026-12-11). Next: phase3.py final, preflight for a home-only pin; then phase 3, nights 17-26 Dec. phase2.py waits for S10.

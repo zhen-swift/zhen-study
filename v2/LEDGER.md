@@ -638,3 +638,18 @@ Also: in the boot window, before the network was up, `sntp` printed a line whose
 "wait", so the effect was a delay, not a wrong run; NTP read cleanly three times at 15:30. The lima testbed VMs did
 not restart with the mini; phase 2 no longer needs them, but the preflight's `netbed2 status` check will fail until
 they are started or that check is limited to testbed pins.
+
+## 2026-12-11 · S8–S9 · JC's decisions: a make-up priming night; phase 3's open choices
+What: JC decided, before any phase 3 data and before `phase2.py` has been run on phase 2's data:
+1. **Make-up priming night 2026-12-16** (`v2/jobs/priming-makeup-20261216/`, 3 jobs `home-priming-n08-s0..s2`,
+   the same argv as `priming-23173870`, written by hand since one night needs no shuffle). Priming then has
+   `home.priming_nights` = 7 nights (9, 10, 12–16 Dec). Phase 3 moves one night: nights 17–26 Dec.
+2. Pseudo-ground truth's capture half stays as drafted (`phase3.py` choice 2): every address in `home.cidr` that
+   sent an IPv4 packet or an ARP request or reply during the block, the scanner left out.
+3. R3's reachable set U stays as drafted (`phase3.py` choice 4): default zhen's `probe_reply` finds ∪ unprivileged
+   nmap's finds, per block.
+4. `late_replies` made optional for root zhen (2026-12-07) is a **harness fix, not an amendment**: zhen 0.8.1's
+   root path never writes that field, and the change alters no test, condition or exclusion, only a false warning.
+   The paper's method notes it.
+`phase3.py` stays DRAFT until its remaining choices are read once more before phase 3's first block.
+The mini's repo stays pinned at `cfcbc60` (no code change); the make-up jobs are copied from this commit.
