@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Phase 3's analysis: PROTOCOL-v2 §4 and §5, fixed in advance. R1 and R3 on the home network, then what §4 says
-is reported. DRAFT until phase 3's first block. Choices 2 and 4 below were confirmed by JC on 2026-12-11 (LEDGER).
+is reported. Final 2026-12-15, before phase 3's first block (§5); choices 2 and 4 confirmed by JC on 2026-12-11 (LEDGER).
 
     .venv/bin/python v2/analysis/phase3.py            # v2/data/home/phase3.ndjson → v2/phase3/, v2/figures/phase3/
     .venv/bin/python v2/analysis/phase3.py --check    # regenerates into a temp dir, compares bytes (S10's gate)

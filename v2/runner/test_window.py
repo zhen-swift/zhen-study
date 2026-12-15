@@ -61,6 +61,13 @@ class Window(unittest.TestCase):
         self.assertEqual(self.decide(night, minutes=24 * 60 + 1)[0], REFUSED)
 
     # -- the clock
+    def test_ntp_argument_that_is_not_a_number_is_unknown(self):
+        self.assertIsNone(window.parse_ntp("}"))
+        self.assertIsNone(window.parse_ntp(""))
+        self.assertIsNone(window.parse_ntp("nan"))
+        self.assertEqual(window.parse_ntp("-0.011137"), -0.011137)
+        self.assertEqual(window.parse_ntp("+0.0003"), 0.0003)
+
     def test_ntp_unknown_or_off_waits(self):
         night = at("UTC", 2026, 11, 19, 1, 0)
         self.assertEqual(self.decide(night, ntp=None)[0], WAIT)

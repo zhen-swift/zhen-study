@@ -653,3 +653,21 @@ What: JC decided, before any phase 3 data and before `phase2.py` has been run on
    The paper's method notes it.
 `phase3.py` stays DRAFT until its remaining choices are read once more before phase 3's first block.
 The mini's repo stays pinned at `cfcbc60` (no code change); the make-up jobs are copied from this commit.
+
+## 2026-12-15 · S9 · phase 3 ready: `phase3.py` final, jobs generated, two runner fixes
+What: before phase 3's first block (night 2026-12-17) and before `phase2.py` has been run on phase 2's data:
+- `v2/analysis/phase3.py` is **final** (§5: committed before phase 3's first block). Read once more against §4,
+  §5 and §7: α = 0.05/6, Holm over the two nmap conditions (R1) and one McNemar (R3); R1 pools warm and cold
+  (§4); exclusions cover §7, with an interrupted block's runs excluded; the 5% rule reported. Checked on the dry
+  run's records that home runs keep `parsed.hosts[].discovered_via` with hashed addresses, so U and root's
+  neighbour-table-only count are computed from real fields (U = 2 in both dry blocks).
+- Phase 3 jobs: `v2/jobs/phase3-934105665/` (30 jobs, seed 934105665, nights 2026-12-17 to 2026-12-26, one
+  block per slot, 10 per slot). Queued after the make-up priming night 2026-12-16 is read (S9's gate: priming done).
+- `window.py`: the runner's NTP argument goes through `parse_ntp`; anything that is not a number is *unknown*
+  (which already waits), not a traceback. Behaviour is unchanged: a missed slot is still refused first (102
+  tracebacks in `runner.launchd.err` by 2026-12-15; every priming scan still started in its slot's first minute).
+- `preflight.py --home-only` leaves out the testbed's two checks (its address, `netbed2 status`): the lima VMs did
+  not restart after 2026-12-11's power cuts and phase 3 does not use them. Every other check is unchanged.
+Priming by 2026-12-15: nights 9, 10, 12, 13, 14, 15 Dec, 18 of 18 scans exit 0, store 0 → 126 lines; zhen
+default 2.02–2.04 s until the store had history, then 0.37–0.41 s from 2026-12-12 slot 1 on (observed, not
+tested).

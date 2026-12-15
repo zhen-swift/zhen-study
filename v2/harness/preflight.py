@@ -3,7 +3,9 @@
 grants), queued first by every pin (LEDGER 2026-12-07: the first three phase 2 blocks stopped on a helper that had
 never run on the mini).
 
-    python3 v2/harness/preflight.py            testbed and home checks; exit 1 if any fails
+    python3 v2/harness/preflight.py              testbed and home checks; exit 1 if any fails
+    python3 v2/harness/preflight.py --home-only  without the testbed's two checks (its address and `netbed2 status`):
+                                                 phase 3's pins, once phase 2 no longer needs the VMs (LEDGER 2026-12-11)
 
 Prints one line per check and a JSON summary. Reads the home network's address and the Wi-Fi state but sends
 nothing on any network.
@@ -29,7 +31,7 @@ import run_block as B  # noqa: E402
 import run_home as RH  # noqa: E402
 
 
-def checks():
+def checks(home_only=False):
     out = []
 
     def check(name, ok, detail=""):
@@ -51,10 +53,12 @@ def checks():
         check(f"writable {d}", os.access(d, os.W_OK), d)
 
     # testbed
-    scanner = B.scanner_address()
-    check(f"testbed address on {C.IFACE}", bool(scanner), scanner)
-    p = subprocess.run([sys.executable, str(B.NETBED2), "status"], capture_output=True, text=True)
-    check("netbed2 status", p.returncode == 0, (p.stdout or p.stderr).strip().splitlines()[-1:] if p.returncode else "")
+    if not home_only:
+        scanner = B.scanner_address()
+        check(f"testbed address on {C.IFACE}", bool(scanner), scanner)
+        p = subprocess.run([sys.executable, str(B.NETBED2), "status"], capture_output=True, text=True)
+        check("netbed2 status", p.returncode == 0,
+              (p.stdout or p.stderr).strip().splitlines()[-1:] if p.returncode else "")
 
     # home network
     address = RH.home_address()
@@ -82,11 +86,13 @@ def checks():
 
 
 def main():
-    out, wifi = checks()
+    home_only = "--home-only" in sys.argv[1:]
+    out, wifi = checks(home_only)
     for c in out:
         print(f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}{': ' + c['detail'] if c['detail'] else ''}", flush=True)
     failed = [c["check"] for c in out if not c["ok"]]
-    print(json.dumps({"preflight": "passed" if not failed else "failed", "failed": failed, "wifi": wifi}), flush=True)
+    print(json.dumps({"preflight": "passed" if not failed else "failed", "failed": failed, "home_only": home_only,
+                      "wifi": wifi}), flush=True)
     return 1 if failed else 0
 
 

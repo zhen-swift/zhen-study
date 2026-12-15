@@ -83,9 +83,19 @@ def decide(arm, minutes, ntp, ts=None, cfg=CFG, night=None, slot=None):
     return done(1, f"outside {w['start']}-{w['end']} local, or would end after it")
 
 
+def parse_ntp(text):
+    """The runner's NTP offset argument: a number, or None (unknown) for anything else. `sntp` now and then prints
+    a line that is not an offset (one starting `}`, LEDGER 2026-12-11); unknown waits, as an empty reading does."""
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return None if value != value else value
+
+
 if __name__ == "__main__":
     arm, minutes = sys.argv[1], float(sys.argv[2])
-    ntp = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] not in ("", "nan") else None
+    ntp = parse_ntp(sys.argv[3]) if len(sys.argv) > 3 else None
     night = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] not in ("", "null") else None
     slot = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] not in ("", "null") else None
     code, out = decide(arm, minutes, ntp, night=night, slot=slot)
