@@ -671,3 +671,14 @@ What: before phase 3's first block (night 2026-12-17) and before `phase2.py` has
 Priming by 2026-12-15: nights 9, 10, 12, 13, 14, 15 Dec, 18 of 18 scans exit 0, store 0 → 126 lines; zhen
 default 2.02–2.04 s until the store had history, then 0.37–0.41 s from 2026-12-12 slot 1 on (observed, not
 tested).
+
+## 2026-12-16 · S9 · priming done; phase 3 queued
+What: the make-up priming night 2026-12-16 ran in its slots: `home-priming-n08-s0..s2` exit 0 (00:00, 02:00,
+04:00 local), 1, 1 and 2 hosts, zhen 0.41, 0.48 and 0.72 s, store 126 → 134 → 141 → 149 lines. **S9's gate:
+priming done**, `home.priming_nights` = 7 nights (9, 10, 12, 13, 14, 15, 16 Dec), 21 of 21 scans exit 0.
+Phase 3 queued on the mini from `436bfe1` (repo/ already pinned there; home-only preflight
+`0000-preflight-20261215-0820` passed 19/19): **30 jobs** `home-p3-n01-s0` … `home-p3-n10-s2` from
+`v2/jobs/phase3-934105665/`, seed **934105665**, nights 2026-12-17 to 2026-12-26, slots 00:00, 02:00, 04:00 local
+(America/Mexico_City). The runner's next home job: 2026-12-17 slot 0, `home-p3-n01-s0`.
+Also: on 2026-12-15 the mini was unreachable from the MacBook from about 13:50 to 19:49 local while its uptime
+ran on (no reboot, no power cut on the mini); no job was due, and the night's three scans ran in their slots.
