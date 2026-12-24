@@ -1,0 +1,22 @@
+{
+ "id": "home-p3-n04-s1",
+ "arm": "home",
+ "minutes": 20,
+ "night": "2026-12-20",
+ "slot": 1,
+ "argv": [
+  "v2/harness/run_home.py",
+  "block",
+  "--block",
+  "p3-n04-s1",
+  "--seed",
+  "55943214",
+  "--night",
+  "2026-12-20",
+  "--slot",
+  "1"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "home-p3-n04-s1"
+ }
+}

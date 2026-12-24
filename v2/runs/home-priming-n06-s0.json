@@ -1,0 +1,18 @@
+{
+ "id": "home-priming-n06-s0",
+ "arm": "home",
+ "minutes": 5,
+ "night": "2026-12-14",
+ "slot": 0,
+ "argv": [
+  "v2/harness/run_home.py",
+  "priming",
+  "--night",
+  "2026-12-14",
+  "--slot",
+  "0"
+ ],
+ "env": {
+  "ZHEN_STUDY2_JOB": "home-priming-n06-s0"
+ }
+}

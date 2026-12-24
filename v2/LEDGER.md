@@ -682,3 +682,32 @@ Phase 3 queued on the mini from `436bfe1` (repo/ already pinned there; home-only
 (America/Mexico_City). The runner's next home job: 2026-12-17 slot 0, `home-p3-n01-s0`.
 Also: on 2026-12-15 the mini was unreachable from the MacBook from about 13:50 to 19:49 local while its uptime
 ran on (no reboot, no power cut on the mini); no job was due, and the night's three scans ran in their slots.
+
+## 2026-12-23 · S9 · sync: phase 3's first 6 blocks; nights 18 and 20–23 Dec lost to power cuts
+What: synced from the mini on 2026-12-23 at 18:45 local (`/study-sync`, read-only on the mini).
+- **Copied:** `v2/data/home/phase3.ndjson` (new, **30 rows**: blocks `p3-n01-s0..s2` (night 17 Dec) and
+  `p3-n03-s0..s2` (night 19 Dec), 5 rows each); `v2/data/home/priming.ndjson` 6 → **21 rows**, one per priming
+  job, nights 9, 10, 12–16 Dec (append-only: the first 6 lines are byte-identical to the committed ones);
+  `v2/runs/runner.ndjson` +59 lines; `v2/runs/`: done records and logs for priming n04–n08 (15 jobs), phase 3
+  n01 and n03 (6 jobs, all exit 0) and `0000-preflight-20261215-0820`; failed records for phase 3 n02 and n04–n07
+  (15 jobs).
+- **Restore step:** the copy overwrote 2,165 tracked files with their unhashed copies on the mini; all were
+  restored with `git checkout --`. `priming.ndjson` was one of them, because it grows by appends, which the sync's
+  restore exception list (`runner.ndjson`, `testbed/applied.json`) does not cover; it was copied again on its own,
+  checked append-only and privacy-checked, then kept. The exception list should name `v2/data/home/*.ndjson`.
+- **Privacy:** `privacy.py` on all 62 new or changed files: 0 hits. `testbed/applied.json`'s 10 VM hardware
+  addresses were hashed with `--rewrite`, after which it matched the committed copy byte for byte.
+- **Failures (15, all phase 3):** the window check refused nights **18 Dec** (n02) and **20, 21, 22, 23 Dec**
+  (n04–n07), all "missed, never run on a later night". The mini lost power after the 19 Dec 04:01 scan and on or
+  before 18 Dec 00:00; it rebooted 2026-12-18 11:27 and 2026-12-23 08:45, held each time by FileVault until
+  unlocked. No job was running at either cut (`running/` empty; last job ended 2026-12-17 04:01 and 2026-12-19
+  04:01). The runner restarted by itself both times.
+- **Phase 3 now:** 6 of 30 blocks (nights 17 and 19 Dec). Queued: 9 jobs, nights 24–26 Dec; as queued, phase 3
+  ends 26 Dec with at most **15 of 30 blocks**.
+- **Open, for JC:** make-up nights for the 15 lost blocks (5 nights, 27–31 Dec, under new block ids, finishing
+  31 Dec), or the shortfall recorded. PROTOCOL-v2's exclusions list "for phase 3, the window check refused …
+  it", and an exclusion rate over 5% means "redesigned, not patched"; whether a never-run, refused block counts
+  toward that rate, or is a shortfall to make up as priming's was (2026-12-11), is to be decided before any
+  phase 3 analysis.
+Also: `study-status.sh` shows a refused job's "when" as its job file's mtime (16 Dec) and its reason as "see
+log", since refusal lines in `runner.ndjson` carry `arm`, not `job`.
