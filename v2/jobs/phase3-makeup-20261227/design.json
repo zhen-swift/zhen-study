@@ -1,0 +1,145 @@
+{
+ "design": "phase3-makeup",
+ "of": "v2/jobs/phase3-934105665 (seed 934105665)",
+ "why": "JC, 2026-12-23: reschedule the 15 phase 3 blocks the window refused while the mini was without power (nights 18, 20-23 Dec). Each keeps its block's seed (its condition order) and slot; a new block id; one block per slot, as in the design. Written by hand from the original jobs.",
+ "jobs": 15,
+ "order": [
+  "home-p3-n11-s0",
+  "home-p3-n11-s1",
+  "home-p3-n11-s2",
+  "home-p3-n12-s0",
+  "home-p3-n12-s1",
+  "home-p3-n12-s2",
+  "home-p3-n13-s0",
+  "home-p3-n13-s1",
+  "home-p3-n13-s2",
+  "home-p3-n14-s0",
+  "home-p3-n14-s1",
+  "home-p3-n14-s2",
+  "home-p3-n15-s0",
+  "home-p3-n15-s1",
+  "home-p3-n15-s2"
+ ],
+ "mapping": [
+  {
+   "job": "home-p3-n11-s0",
+   "replaces": "home-p3-n02-s0",
+   "was_night": "2026-12-18",
+   "night": "2026-12-27",
+   "slot": 0,
+   "seed": 1158997701
+  },
+  {
+   "job": "home-p3-n11-s1",
+   "replaces": "home-p3-n02-s1",
+   "was_night": "2026-12-18",
+   "night": "2026-12-27",
+   "slot": 1,
+   "seed": 692899437
+  },
+  {
+   "job": "home-p3-n11-s2",
+   "replaces": "home-p3-n02-s2",
+   "was_night": "2026-12-18",
+   "night": "2026-12-27",
+   "slot": 2,
+   "seed": 1487236761
+  },
+  {
+   "job": "home-p3-n12-s0",
+   "replaces": "home-p3-n04-s0",
+   "was_night": "2026-12-20",
+   "night": "2026-12-28",
+   "slot": 0,
+   "seed": 2037388462
+  },
+  {
+   "job": "home-p3-n12-s1",
+   "replaces": "home-p3-n04-s1",
+   "was_night": "2026-12-20",
+   "night": "2026-12-28",
+   "slot": 1,
+   "seed": 55943214
+  },
+  {
+   "job": "home-p3-n12-s2",
+   "replaces": "home-p3-n04-s2",
+   "was_night": "2026-12-20",
+   "night": "2026-12-28",
+   "slot": 2,
+   "seed": 1064154914
+  },
+  {
+   "job": "home-p3-n13-s0",
+   "replaces": "home-p3-n05-s0",
+   "was_night": "2026-12-21",
+   "night": "2026-12-29",
+   "slot": 0,
+   "seed": 1428387691
+  },
+  {
+   "job": "home-p3-n13-s1",
+   "replaces": "home-p3-n05-s1",
+   "was_night": "2026-12-21",
+   "night": "2026-12-29",
+   "slot": 1,
+   "seed": 410149528
+  },
+  {
+   "job": "home-p3-n13-s2",
+   "replaces": "home-p3-n05-s2",
+   "was_night": "2026-12-21",
+   "night": "2026-12-29",
+   "slot": 2,
+   "seed": 454008342
+  },
+  {
+   "job": "home-p3-n14-s0",
+   "replaces": "home-p3-n06-s0",
+   "was_night": "2026-12-22",
+   "night": "2026-12-30",
+   "slot": 0,
+   "seed": 1576714612
+  },
+  {
+   "job": "home-p3-n14-s1",
+   "replaces": "home-p3-n06-s1",
+   "was_night": "2026-12-22",
+   "night": "2026-12-30",
+   "slot": 1,
+   "seed": 125959187
+  },
+  {
+   "job": "home-p3-n14-s2",
+   "replaces": "home-p3-n06-s2",
+   "was_night": "2026-12-22",
+   "night": "2026-12-30",
+   "slot": 2,
+   "seed": 1892795963
+  },
+  {
+   "job": "home-p3-n15-s0",
+   "replaces": "home-p3-n07-s0",
+   "was_night": "2026-12-23",
+   "night": "2026-12-31",
+   "slot": 0,
+   "seed": 1621515057
+  },
+  {
+   "job": "home-p3-n15-s1",
+   "replaces": "home-p3-n07-s1",
+   "was_night": "2026-12-23",
+   "night": "2026-12-31",
+   "slot": 1,
+   "seed": 577887778
+  },
+  {
+   "job": "home-p3-n15-s2",
+   "replaces": "home-p3-n07-s2",
+   "was_night": "2026-12-23",
+   "night": "2026-12-31",
+   "slot": 2,
+   "seed": 325147117
+  }
+ ]
+}

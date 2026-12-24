@@ -711,3 +711,18 @@ What: synced from the mini on 2026-12-23 at 18:45 local (`/study-sync`, read-onl
   phase 3 analysis.
 Also: `study-status.sh` shows a refused job's "when" as its job file's mtime (16 Dec) and its reason as "see
 log", since refusal lines in `runner.ndjson` carry `arm`, not `job`.
+
+## 2026-12-23 · S9 · JC's decision: the 15 refused blocks rescheduled to 27–31 Dec
+What: JC, 2026-12-23: reschedule the phase 3 blocks lost to the power cuts, rather than record a shortfall.
+- `v2/jobs/phase3-makeup-20261227/`: **15 jobs** `home-p3-n11-s0` … `home-p3-n15-s2`, nights **27, 28, 29, 30,
+  31 Dec**, written by hand from the refused jobs (`design.json` maps each to the job it replaces): n02 → n11,
+  n04 → n12, n05 → n13, n06 → n14, n07 → n15. Each keeps its block's **seed** (so its condition order) and its
+  **slot**; it takes a new block id (`p3-n11-s0` …), as a re-run must; one block per slot, as in the design.
+- Not packed into the window's idle time on nights already queued: two blocks in one slot would scan minutes
+  apart, and the first would wake the sleeping devices phase 3 measures; daytime is outside `home.window`.
+- `window.py` checked on the MacBook for each job's night and slot: all "wait", no offset change on any night.
+- Queued on the mini at 19:05 local (15 files added to `queue/`, nothing else touched; no code change, so no
+  re-pin and no preflight: the repo stays at `436bfe1`). Queue: 24 jobs, `home-p3-n08-s0` (24 Dec) first.
+- The refused blocks never ran and have no records; they are reported as rescheduled, not as excluded runs
+  (PROTOCOL-v2's 5% rule counts runs). The paper's method names the lost nights and the make-up nights.
+Phase 3 now ends **2026-12-31, slot 2 (04:00 local)**, with 30 of 30 blocks if no more nights are lost.
