@@ -726,3 +726,19 @@ What: JC, 2026-12-23: reschedule the phase 3 blocks lost to the power cuts, rath
 - The refused blocks never ran and have no records; they are reported as rescheduled, not as excluded runs
   (PROTOCOL-v2's 5% rule counts runs). The paper's method names the lost nights and the make-up nights.
 Phase 3 now ends **2026-12-31, slot 2 (04:00 local)**, with 30 of 30 blocks if no more nights are lost.
+
+## 2026-12-28 · S9 · sync: phase 3 at 21 of 30 blocks; make-up nights running
+What: synced from the mini on 2026-12-28 at 17:40 local (`/study-sync`, read-only on the mini).
+- **Copied:** `v2/data/home/phase3.ndjson` 30 → **105 rows** (append-only: the committed 30 lines are a
+  byte-identical prefix): blocks `p3-n08` (24 Dec), `p3-n09` (25 Dec), `p3-n10` (26 Dec) and the first make-up
+  nights `p3-n11` (27 Dec) and `p3-n12` (28 Dec), 3 blocks each, 5 rows per block. `v2/runs/`: done records and
+  logs for those 15 jobs, all exit 0, none warned; `runner.ndjson` appended.
+- **Restore step:** 2,164 tracked files overwritten by the copy were restored with `git checkout --`;
+  `v2/data/home/*.ndjson` was left out of the restore (checked append-only first), as the 2026-12-23 entry asked.
+- **Privacy:** `privacy.py` on all 32 new or changed files: 0 hits. `testbed/applied.json` hashed with
+  `--rewrite`, after which it matched the committed copy.
+- **Failures:** none new (40 in `failed/`, all already recorded; the 15 phase 3 refusals are rescheduled).
+- **Phase 3 now:** 21 of 30 blocks recorded, nights 17, 19, 24–28 Dec, every block 5 rows. Queued: 9 jobs,
+  `p3-n13`–`p3-n15`, nights 29–31 Dec; phase 3 ends 2026-12-31 04:00 local.
+Also: on 2026-12-26 the mini was unreachable from the MacBook for some hours; its uptime ran on (5 days at this
+sync) and night 26 Dec's three blocks ran in their slots. The MacBook was on 10.10.20.0/24 then, not `home.cidr`.

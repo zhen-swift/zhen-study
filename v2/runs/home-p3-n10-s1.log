@@ -1,0 +1,7 @@
+block p3-n10-s1: night 2026-12-26 slot 1, seed 1967987059
+  order: p3.nmap.user.T4 p3.nmap.root.T5 p3.zhen.root p3.zhen.default
+  0 p3.nmap.user.T4    cold   23.05s  2 found, 1 senders, wifi not_applicable
+  1 p3.nmap.root.T5    warm    2.67s  2 found, 1 senders, wifi not_applicable
+  2 p3.zhen.root       warm    0.72s  1 found, 1 senders, wifi not_applicable
+  3 p3.zhen.default    warm    0.42s  1 found, 1 senders, wifi not_applicable
+block p3-n10-s1 done: 4 runs; NTP 0.000442 -> 0.000427
