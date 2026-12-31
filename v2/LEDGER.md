@@ -18,8 +18,8 @@ a checksum taken before phase 1 can. 0.8.1 over 0.8.0: the published release, sa
 compiler fix the mini's newer Swift may need. G9's flag checks re-run on the testbed in S2.
 
 ## 2026-11-18 · setup · the Mac mini's network and clock
-What: the home LAN is now `10.10.30.0/24` (renumbered from `10.10.20.0/24`); the mini is `10.10.30.100`, fixed by a
-DHCP reservation on the router `10.10.30.1`. The mini's zone is `America/Mexico_City`, which has no daylight-saving
+What: the home LAN is now `home.cidr` (renumbered from `10.10.20.0/24`); the mini's address is fixed by a
+DHCP reservation on the router. The mini's zone is `America/Mexico_City`, which has no daylight-saving
 time, so the DST-night skip is gone. `PLAN.md`, `RUN.md`, `BRIEF.md`, `START.md`, the hub rule and
 `run_block.py`'s `--cidr` default now say so. Decision (JC): the plans follow the machine. Study 1's records keep
 `10.10.20.0/24`, where they were measured.
@@ -576,21 +576,21 @@ registered). `networksetup -setairportpower en1 on` as the admin account, no sud
 `Mini/.run/2026-12-07-1330-wifi-on.sh`). It auto-joined its one saved network within ~6 s: 802.11ax, 5 GHz
 channel 132 at 80 MHz, −74 dBm, MCS 4, 143 Mbps, WPA2. Its address is **10.10.20.71, the old subnet, not
 `home.cidr`**. Ethernet `en0` stays first in the service order and keeps the default route and the route to
-10.10.30.0/24, so every home scan still leaves by `en0`; the two networks share no subnet. Until decided otherwise,
+`home.cidr`, so every home scan still leaves by `en0`; the two networks share no subnet. Until decided otherwise,
 `wdutil` will report this radio's channel as `ok`: a channel of the other network's access point, not the scanned
 network's.
-·  Open: a Wi-Fi arm needs an SSID that serves 10.10.30.0/24, and needs Wi-Fi off during phase 3's Ethernet blocks
+·  Open: a Wi-Fi arm needs an SSID that serves `home.cidr`, and needs Wi-Fi off during phase 3's Ethernet blocks
 if it is on the same subnet.
 
 ## 2026-12-07 · Wi-Fi on the study subnet, then off until the Wi-Fi arm
-What: JC joined the mini to "JC's Network", now first among its saved networks: 10.10.30.9 by DHCP, 802.11be,
+What: JC joined the mini to "JC's Network", now first among its saved networks: a second address by DHCP, 802.11be,
 5 GHz channel 100 at 80 MHz, −34 dBm / −96 dBm, MCS 11, 1200 Mbps. On the same subnet as `en0`, `en0` kept the
-default route and the route to 10.10.30.0/24, but the mini then held a second address in `home.cidr` (its broadcasts
+default route and the route to `home.cidr`, but the mini then held a second address in `home.cidr` (its broadcasts
 bridged onto the wire would put it in the pseudo-ground truth, and nmap would report it) and a neighbour table with
 per-interface duplicates (the router on both `en0` and `en1`), a path 0.8.1 was never tested on. So the radio is off
 again (`Mini/.run/2026-12-07-1400-wifi-off-keep-saved.sh`, no sudo), both networks kept, before tonight's home dry
 run. The Wi-Fi arm turns it on, with Ethernet unplugged, and `home.interface` set to `en1` in a dated `config.json`
-commit. Suggested to JC: a DHCP reservation for 10.10.30.9, as `en0` has for 10.10.30.100.
+commit. Suggested to JC: a DHCP reservation for that address, as `en0` has for its own.
 
 ## 2026-12-08 · S7–S8 · sync: phase 2 at 113 of 240; the home dry run passed; priming generated
 What: /study-sync at 09:55 CST. Copied `data/` (phase 2's `runs.ndjson`, 1,460 rows: 117 block records and 1,343
@@ -742,3 +742,19 @@ What: synced from the mini on 2026-12-28 at 17:40 local (`/study-sync`, read-onl
   `p3-n13`–`p3-n15`, nights 29–31 Dec; phase 3 ends 2026-12-31 04:00 local.
 Also: on 2026-12-26 the mini was unreachable from the MacBook for some hours; its uptime ran on (5 days at this
 sync) and night 26 Dec's three blocks ran in their slots. The MacBook was on 10.10.20.0/24 then, not `home.cidr`.
+
+## 2026-12-31 · S9 · gate passed: phase 3 complete, 30 of 30 blocks
+What: synced from the mini on 2026-12-31 (`/study-sync`, read-only on the mini). `v2/data/home/phase3.ndjson`
+105 → **150 rows** (append-only, committed lines a byte-identical prefix): blocks `p3-n13` (29 Dec), `p3-n14`
+(30 Dec), `p3-n15` (31 Dec). Phase 3 in full: **30 blocks, 120 runs** (4 conditions × 30), nights 17, 19 and
+24–31 Dec, slots 00:00/02:00/04:00 local, 10 blocks per slot; every job exit 0, none warned, none dry. 15 blocks
+ran on make-up nights 27–31 Dec (2026-12-23). Failures: none new (40 in `failed/`, all recorded before).
+Privacy: `privacy.py` on every new or changed file: 0 hits.
+Gate, second half (nothing naming a household device in git): JC, 2026-12-31: remove the home addresses from the
+ledger, no history rewrite. The entries of 2026-11-18 and 2026-12-08 named the subnet, the router, the mini's
+Ethernet address and the mini's own Wi-Fi address; they now say `home.cidr`, "the router" and "its address"
+instead (meaning unchanged). Those addresses remain in commits up to `4410483` (on origin from `74c35a6`), by JC's
+choice. Left as they are, since none names a household device: `config.json` and the job designs (`home.cidr`
+itself), `harness/provenance.py` (the router, a default argument), `v2/mini/MACHINE.md` (the mini and its route),
+and the test fixtures (made-up addresses and MACs), plus study 1's testbed VM MACs (study 1 evidence).
+Next: S10, `phase2.py` and `phase3.py` as committed, then `v2/RESULTS.md`.
