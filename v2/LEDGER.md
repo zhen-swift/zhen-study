@@ -790,3 +790,12 @@ zhen-core, not this study.
 Also recorded in RESULTS.md: no protocol amendment; the Wi-Fi covariate `not_applicable` on all 120 phase 3 runs;
 the home network's median of 2 devices per block at night.
 Next: S11, the paper (`paper/`), against RESULTS.md, with JC.
+
+## 2026-12-31 · S10 · the mini's runner paused: collection is over
+What: JC's call ("leave the mac mini empty"; the rest is analysis on the MacBook). Checked first: queue empty,
+nothing running, 429 job records in `done/`, 40 in `failed/` (all synced and accounted for in earlier entries);
+the last job was `home-p3-n15-s2` (31 Dec 04:00, exit 0), already in `v2/runs/`. `PAUSE` written by
+`Mini/.run/2026-12-31-1500-s10-pause.sh` (as `jc-mini`, no root): nothing new can start. Nothing on the mini was
+deleted; its data stays as the record until the teardown. No `logs/HALTED`.
+Still on the mini, for JC: zhen's root line (`/etc/sudoers.d/zhen-study2-zhen`; PLAN.md: off when phase 3 ends),
+then at S11's merge the study grant, `zhenstudy` and the runner (`dev.zhen.study2.runner`).
