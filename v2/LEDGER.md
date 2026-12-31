@@ -751,7 +751,7 @@ What: synced from the mini on 2026-12-31 (`/study-sync`, read-only on the mini).
 ran on make-up nights 27–31 Dec (2026-12-23). Failures: none new (40 in `failed/`, all recorded before).
 Privacy: `privacy.py` on every new or changed file: 0 hits.
 Gate, second half (nothing naming a household device in git): JC, 2026-12-31: remove the home addresses from the
-ledger, no history rewrite. The entries of 2026-11-18 and 2026-12-08 named the subnet, the router, the mini's
+ledger, no history rewrite. The entries of 2026-11-18 and 2026-12-07 (two) named the subnet, the router, the mini's
 Ethernet address and the mini's own Wi-Fi address; they now say `home.cidr`, "the router" and "its address"
 instead (meaning unchanged). Those addresses remain in commits up to `4410483` (on origin from `74c35a6`), by JC's
 choice. Left as they are, since none names a household device: `config.json` and the job designs (`home.cidr`
