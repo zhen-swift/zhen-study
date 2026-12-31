@@ -799,3 +799,9 @@ the last job was `home-p3-n15-s2` (31 Dec 04:00, exit 0), already in `v2/runs/`.
 deleted; its data stays as the record until the teardown. No `logs/HALTED`.
 Still on the mini, for JC: zhen's root line (`/etc/sudoers.d/zhen-study2-zhen`; PLAN.md: off when phase 3 ends),
 then at S11's merge the study grant, `zhenstudy` and the runner (`dev.zhen.study2.runner`).
+
+## 2026-12-31 · S10 · zhen's root line removed from the mini
+What: JC ran `Mini/.run/2026-12-31-1530-remove-zhen-root-line.sh` at 14:10 (PLAN.md: off when phase 3 ends).
+`/etc/sudoers.d/zhen-study2-zhen` (root:wheel 0440, 105 bytes, since 2 Dec; sha256 `9882d47b…`) removed, a copy
+kept in `jc-mini`'s `~/admin-runs/`. `visudo -c` OK. `zhenstudy` may now run as root only nmap, tcpdump, arp and
+wdutil (the study grant). Left for S11's merge: that grant, `zhenstudy`, the binary and the runner (paused).
