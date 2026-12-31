@@ -774,3 +774,19 @@ Both `--check` runs regenerate **byte-identical** (S10's gate for these outputs)
   δ +1.00), **R3 kept** (root and default zhen equal on U, 0 / 0 discordant). Wi-Fi covariate not applicable on
   every run (the mini on Ethernet, Wi-Fi off since 2026-12-07); thermal level 0 throughout.
 Not yet: `v2/RESULTS.md` (the write-up across both phases, then anything exploratory, labelled as such).
+
+## 2026-12-31 · S10 · gate passed: `v2/RESULTS.md` written; the analysis regenerates byte-identical
+What: `v2/RESULTS.md` reads phase 2's and phase 3's reports (both `--check` byte-identical, unchanged since this
+morning's entry) and adds one labelled exploratory section, from `v2/analysis/s10_exploratory.py` (new; no test, no
+verdict). Exploratory findings, for the paper: (1) zhen 0.8.1's end-of-sweep tail (RTT estimator, clamped
+250 ms–2 s; `SweepClock.tailBudget` at `b6636fa`) sits at its 2 s ceiling on the cold default's runs at 1×–50× and
+at ~268 ms at 500×; that one fact accounts for H8's refutation at 1×–50×, the default's speed at 500×, and H7's
+refutation at 500× (all five misses are `r10`, 500 ms, in runs ending at 1,302–1,313 ms). (2) H2 passes its frozen
+test by 0.01, and against the first scan (complete at 500×) the ratio would be 0.67: H2's pass depends on the
+configuration that fails H7. RESULTS.md says so in its summary and its closing section. (3) The bridge: study 1's
+mechanism inside 0.8.1 misses `r09` and `r10` (the 500 ms pair) in all 30 cold runs at 500×, study 1's own
+failure, plus `r06` and `r08`, which macOS 27 withholds. Why the estimator settles where it does is left to
+zhen-core, not this study.
+Also recorded in RESULTS.md: no protocol amendment; the Wi-Fi covariate `not_applicable` on all 120 phase 3 runs;
+the home network's median of 2 devices per block at night.
+Next: S11, the paper (`paper/`), against RESULTS.md, with JC.
