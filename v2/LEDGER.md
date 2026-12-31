@@ -805,3 +805,10 @@ What: JC ran `Mini/.run/2026-12-31-1530-remove-zhen-root-line.sh` at 14:10 (PLAN
 `/etc/sudoers.d/zhen-study2-zhen` (root:wheel 0440, 105 bytes, since 2 Dec; sha256 `9882d47b…`) removed, a copy
 kept in `jc-mini`'s `~/admin-runs/`. `visudo -c` OK. `zhenstudy` may now run as root only nmap, tcpdump, arp and
 wdutil (the study grant). Left for S11's merge: that grant, `zhenstudy`, the binary and the runner (paused).
+
+## 2026-12-31 · S10 · last records off the mini: `failed/attempt-2-background/`
+What: before the mini's teardown, a check of every file on the mini against `v2/` (rsync dry run, existing files
+skipped) found one folder `/study-sync` never copied, because it sits one level down: `failed/attempt-2-background/`,
+the six S1 jobs of 2026-11-19 11:31 (`s1b-01`…`06`, the background-priority attempt, LEDGER 2026-11-19) with their
+logs. Copied as they are to `v2/runs/attempt-2-background/`; privacy check 0 hits. Nothing else on the mini is
+missing from `v2/data/` or `v2/runs/` (runner.ndjson 936 lines, phase3 150, priming 21 on both sides).
