@@ -1,0 +1,5 @@
+hypothesis,family,denominator,comparison,a_only,b_only,blocks,u,delta,median_a,median_b,n_a,n_b,p,holm_threshold,outcome
+R1,match,pseudo-ground truth,p3.zhen.default vs p3.nmap.root.T5,0,8,30,,,,,,,0.0078125,0.00833333,matches
+R1,match,pseudo-ground truth,p3.zhen.default vs p3.nmap.user.T4,18,0,30,,,,,,,7.62939e-06,0.00416667,below
+R1,time,,p3.nmap.root.T5 vs p3.zhen.default,,,,900.0,1.0000,3.3716,0.7006,30,30,3.01986e-11,0.00833333,supports
+R3,recall_u,U (reachable unprivileged),p3.zhen.root vs p3.zhen.default,0,0,30,,,,,,,1,0.00833333,supports

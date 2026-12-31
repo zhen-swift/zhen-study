@@ -758,3 +758,19 @@ choice. Left as they are, since none names a household device: `config.json` and
 itself), `harness/provenance.py` (the router, a default argument), `v2/mini/MACHINE.md` (the mini and its route),
 and the test fixtures (made-up addresses and MACs), plus study 1's testbed VM MACs (study 1 evidence).
 Next: S10, `phase2.py` and `phase3.py` as committed, then `v2/RESULTS.md`.
+
+## 2026-12-31 · S10 · pre-registered analysis run: phases 2 and 3, byte-identical
+What: `v2/analysis/phase2.py` and `phase3.py` run as committed (unchanged since 2026-12-15), in `.venv` (Python
+3.12.14; `uv pip freeze` equals `requirements.txt` exactly); `test_phase2.py` and `test_phase3.py`: 21 tests OK.
+Both `--check` runs regenerate **byte-identical** (S10's gate for these outputs).
+- **Phase 2** (`v2/phase2/`, `v2/figures/phase2/`; `runs.ndjson` sha256 `d6ea80fa…`): 240 blocks, 2768 runs,
+  1 excluded (`zhen.root`, `flags_and_artifact_disagree`; 0.4%). Verdicts: **H1 kept**, **H2 kept**
+  (A(500×)/A(1×) = 1.39 [1.01, 1.41]; A(d) is not monotone: 2.84, 4.34, 2.01, 3.95), **H3 kept**, **H7 refuted**
+  (zhen default, cold, 500×: P(all R8) 0.833 [0.633, 1.000]; phase 1 predicted 50× and 500×; 50× held at 0.967),
+  **H8 refuted** at 1×–50× (as phase 1 predicted), supported at 500×.
+- **Phase 3** (`v2/phase3/`, `v2/figures/phase3/`; `phase3.ndjson` sha256 `5c2aaadd…`): 30 blocks over 10
+  nights, 120 runs, 0 excluded. Pseudo-ground truth per block: median 2 addresses (range 1–3), none seen only
+  on the wire. Verdicts: **R1 kept** (root nmap T5 matches recall, median 3.37 s against zhen default's 0.70 s,
+  δ +1.00), **R3 kept** (root and default zhen equal on U, 0 / 0 discordant). Wi-Fi covariate not applicable on
+  every run (the mini on Ethernet, Wi-Fi off since 2026-12-07); thermal level 0 throughout.
+Not yet: `v2/RESULTS.md` (the write-up across both phases, then anything exploratory, labelled as such).
