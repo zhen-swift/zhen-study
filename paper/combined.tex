@@ -1,0 +1,836 @@
+%% ===========================================================================
+%%  DRAFT of the one paper covering both studies (v2/STEPS.md, S11).
+%%  Study 2's numbers: v2/RESULTS.md, v2/phase2/REPORT.md, v2/phase3/REPORT.md.
+%%  Study 1's numbers: paper.tex (the earlier study 1 draft, left unchanged).
+%%  Tables tables/v2_*.tex are generated: python3 paper/scripts/make_tables_v2.py
+%%  Figures figures/v2_*.pdf are generated: python3 -B paper/scripts/make_figures_v2.py
+%%  Exploratory numbers of Section VII: python3 paper/scripts/explore_v2.py (--print to reprint)
+%%  Build from paper/:  pdflatex combined.tex  (twice)
+%%  VENUE IS UNSETTLED: IEEEtran conference format, as in paper.tex.
+%% ===========================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{zblue}{HTML}{2A78D6}
+\definecolor{zviolet}{HTML}{4A3AA7}
+\graphicspath{{figures/}}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.80}
+
+\newcommand{\nmapsn}{\texttt{nmap -sn}}
+\newcommand{\Refuted}{\textbf{refuted}}
+\newcommand{\Kept}{kept}
+\newcommand{\x}{$\times$}
+
+\begin{document}
+
+\title{How Long Should a Scanner Wait?\\Two Pre-specified Studies of Local Host Discovery on macOS}
+
+\author{\IEEEauthorblockN{Juan Carlos Est\'evez Rodr\'iguez}
+\IEEEauthorblockA{\textit{Independent}\\
+\url{https://github.com/zhen-swift/zhen-core}}}
+
+\maketitle
+
+\begin{abstract}
+A scanner looking for devices on a local /24 spends most of its time waiting for
+addresses that will never answer. Waiting less makes it faster and risks missing
+slow devices. We report two studies of that trade in zhen, a macOS scanner we
+wrote, against \nmapsn{}. Hypotheses, refutation conditions and analysis were
+fixed before the data that tests them.
+%
+Study~1 (1{,}580 runs) measured a sweep that learns its final wait from the
+replies it has already heard. With a warm neighbour table it took a median
+0.382\,s against 4.31\,s for the fastest nmap template of equal recall. With a cold table it missed
+both 500\,ms responders, and two of four hypotheses were \textbf{refuted}.
+%
+Study~2 measured the redesigned scanner, which waits for each address using
+history, in 2{,}768 testbed runs at four spreads of round-trip time and 120 runs
+on a home network. Cold, and without root, it took 1.0 to 2.2\,s against 4.1 to
+9.4\,s for the fastest nmap template whose recall was not significantly lower.
+At home it took 0.70\,s against 3.37\,s. \textbf{Two of its five testbed hypotheses are
+refuted.} With history, the scanner found every reachable responder in only 25
+of 30 cold runs at the widest spread, against a bar of 95\%; and history made
+cold scans slower, not faster, at the other three spreads. The claim that the
+speed advantage grows with the spread survives by 0.01.
+Packet captures, examined afterwards, show that in all 18 cold scans that missed
+a reachable device its first ARP reply had been lost. At the widest spread, the wait
+learned from the device's own past replies left no room for a retry.
+%
+On macOS~27 a scan without root cannot read the neighbour table, so it found at
+most 8 of the 10 responders; root zhen found all 10, and root nmap nearly always did.
+Scope: one Mac per study, one tuned virtual testbed, and a home network with a
+median of two devices at night, scanned over Ethernet.
+\end{abstract}
+
+\begin{IEEEkeywords}
+host discovery, network scanning, adaptive timing, measurement study, macOS
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+On a home or office /24 most of the 254 addresses are empty. A scanner sends a
+probe to each and must decide when to send another and when to give up. nmap's
+timing templates fix those choices before the network is seen \cite{nmapbook}.
+A scanner that adapts can be much faster, but only if it does not stop listening
+before the slowest device has answered.
+
+This paper follows one scanner through two versions of that decision.
+
+\begin{itemize}
+\item \textbf{Study 1} tested \emph{retransmit early, declare late}: resend on a
+short timer and wait once, at the end, for stragglers. It was eleven times
+faster than nmap, and its end-of-sweep wait was too short for the slowest hosts.
+A kernel cache hid the failure in most runs.
+\item \textbf{Study 2} tested the redesign that followed: a wait per address,
+learned from earlier scans. It is two to four times faster than the fastest
+matching nmap template, cold, and most of study~1's misses are gone. What
+remains is a related fault, one level down.
+\end{itemize}
+
+We contribute the measurements, four refuted hypotheses across the two studies
+(Table~\ref{tab:verdicts}), and a mechanism that connects them: \emph{a wait
+learned only from replies that arrived is too short for the ones that are slow or
+lost.} Fig.~\ref{fig:packets} shows the fault in one scan, and
+Section~\ref{sec:mechanism} traces it through every cold run.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v2_x_packets}
+\caption{Two cold scans of the same ten responders, from their packet captures
+(study~2, 500\x{}, default). Violet is the time spent waiting for an ARP reply and
+blue the time waiting for the echo reply. In (b) r10's first ARP reply was lost, so
+its echo reply came 11\,ms after the scan had ended. Only the first reply of each
+kind is drawn. Exploratory.}
+\label{fig:packets}
+\end{figure*}
+
+\paragraph*{Conflict of interest}
+We wrote zhen and chose its defaults. The protocols were frozen and dated in the
+study repository before collection, not lodged with an outside registry. The
+protocols, data and analysis are published so that the claims can be checked.
+
+\begin{table*}[t]
+\caption{Every hypothesis tested in the two studies. Study~1's cold arm has 5 to 15
+runs per condition. Study~2's testbed cells have 30 blocks each. H3 was
+withdrawn from study~1 because its binary had no privileged engine; H4 was a
+comparison without a test and is not reported here. Study~2 retired H5, and H6
+was answered by study~1.}
+\label{tab:verdicts}
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+& claim & verdict & deciding number\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Study 1: testbed, one spread of round-trip times}}\\
+H1 & faster than every nmap template of equal or better recall & \Kept{} & 0.382 against 4.31\,s, warm\\
+H2 & beats every point on nmap's speed/recall frontier & \Kept{} warm; disputed cold & cold, only the ablation beats \texttt{-T5}\\
+H5 & a separate end-of-sweep wait costs no recall & \Kept{} warm; \Refuted{} cold & recall 1.00 falls to 0.80\\
+H6 & losing root costs nmap at least 0.25 more recall than zhen & \Refuted{} & gap 0.10 warm, $-0.20$ cold\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Study 2: testbed, four spreads}}\\
+H1 & faster than every nmap template that matches its recall & \Kept{} & 38 of 38 comparisons, $\delta=+1.00$\\
+H2 & the advantage grows with the spread & \Kept{}, narrowly & ratio 1.39 [1.01, 1.41]\\
+H3 & root finds nothing more among ICMP-reachable hosts & \Kept{} & at most 5 discordant hosts in a cell, $p=0.0625$\\
+H7 & cold, finds every ICMP-reachable host in at least 95\% of runs & \Refuted{} & 25 of 30 runs at 500\x{}, with history\\
+H8 & history makes a scan faster & \Refuted{} & 0.11 to 0.13\,s slower at 1\x{} to 50\x{}\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Study 2: home network}}\\
+R1 & H1 on real devices & \Kept{} & 0.70 against 3.37\,s\\
+R3 & H3 on real devices & \Kept{} & no disagreement on 48 address-blocks\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Background and related work}
+
+\paragraph*{When to resend}
+Jacobson's estimator, a smoothed round-trip time plus four times its variation,
+is the standard answer \cite{jacobson1988}, and Karn and Partridge showed why
+ambiguous samples must be left out of it \cite{karn1987}. Both are now part of
+TCP's standard timer, which also refuses to go below one second \cite{rfc6298}.
+nmap uses the same formula to time its probes. It keeps one estimate per host and one for the
+whole group, and the group's value serves hosts that have not yet answered
+\cite{nmapbook}.
+
+\paragraph*{When to give up}
+That is a different question. The estimator describes the hosts that answered; the
+decision concerns those that have not. Padmanabhan et al.\ measured how wrong it
+can go on the Internet: for 5\% of addresses, 5\% of pings take more than five
+seconds, and the delay is often tied to the first ping of a series. They advise
+sending another probe after about three seconds while still listening for the
+earlier ones \cite{padmanabhan2015}. zhen separates the two
+decisions in the same way, on a scale a hundred times smaller. A cold neighbour
+table gives local networks their own version of the slow first ping, because ARP
+must finish before the echo can leave.
+
+\paragraph*{Scanners that do not wait per host}
+ZMap and masscan avoid per-host state because their address space is enormous
+\cite{zmap2013,masscan}. Leonard and Loguinov avoid the timeout altogether by
+recording every reply and classifying hosts afterwards, listening for hours after the last
+probe \cite{leonard2010}. An interactive scan of a /24 cannot wait for hours, but
+it is small enough to keep state for every address.
+
+\paragraph*{Loss}
+A single probe misses hosts. Wan et al.\ found a median coverage of 96.3\% for one
+probe from one origin. They also found that when one of two back-to-back probes was lost, both
+were lost in more than 93\% of cases, so an immediate repeat buys little
+\cite{wan2020}. Our testbed's loss is independent, which makes it the kind
+case for a retry.
+
+\paragraph*{Finding hosts without probing}
+Bartlett et al.\ compared active scans with passive monitoring of a campus
+network: a scan found 98\% of services within two hours, and monitoring found
+the popular ones within minutes \cite{bartlett2007}. Our home study uses both, a
+capture beside every scan, to decide what was there.
+
+\paragraph*{Comparators}
+nmap's templates \texttt{-T0} to \texttt{-T5} trade speed against patience
+\cite{nmapbook}. We sweep \texttt{-T2} to \texttt{-T5}, with and
+without root, so that no result depends on one badly chosen comparator.
+Fixing the analysis in advance is established practice where the
+experimenter has a stake in the outcome \cite{nosek2018}.
+
+\section{The system}
+\label{sec:system}
+
+zhen is a macOS scanner written in Swift. Study~1 measured version 0.4.0, when
+it was called \textsf{netsanity}; study~2 measured 0.8.1. We use the current name
+for both.
+
+\paragraph*{Common to both versions}
+Without root, zhen sends ICMP echo requests through a datagram socket, which
+macOS allows an ordinary user. Each transmission carries its own token, so a late
+reply is matched to the exact probe that caused it, provided that the scanner is
+still listening.
+
+\paragraph*{Two timers}
+Both versions resend on one timer and give up on another. The resend interval is
+twice the median round trip seen so far in the sweep, held between 25 and 150\,ms. The
+\emph{tail} is Jacobson's estimate, held between 250\,ms and 2\,s:
+\begin{equation}
+T=\min\bigl(2\,\mathrm{s},\ \max(250\,\mathrm{ms},\ \mathit{srtt}+4\,\mathit{rttvar})\bigr).
+\label{eq:tail}
+\end{equation}
+Only replies to first transmissions feed it, which is Karn's rule. The scanner's own
+address, which answers in about 0.1\,ms, counts as one of them. Study~1's sweep
+waited $T$ once, at the end, for every address alike.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=4pt]},
+ q/.style={draw=zblue,fill=zblue!7,rounded corners=3pt,align=center,inner sep=4pt,text width=29mm,minimum height=10mm},
+ a/.style={draw=black!45,fill=black!4,align=center,inner sep=4pt,text width=29mm,minimum height=11mm},
+ d/.style={draw=zviolet,fill=zviolet!9,align=center,inner sep=4pt,text width=29mm,minimum height=11mm,line width=.9pt},
+ lab/.style={midway,fill=white,inner sep=1.2pt,font=\scriptsize\itshape}]
+\node[q] (w) {Already in the\\neighbour table?};
+\node[q,right=12mm of w] (e) {Device seen here in\\the last 30 days?};
+\node[q,right=12mm of e] (o) {Any cold contacts of\\its own on record?};
+\node[d,right=12mm of o] (dev) {\textbf{device wait}\\Eq.~(\ref{eq:device})};
+\node[a,below=7mm of w] (t) {\textbf{tail only}\\Eq.~(\ref{eq:tail})};
+\node[q,below=7mm of e] (k) {Network scanned\\before?};
+\node[a,below=7mm of o] (p) {\textbf{network's 97th}\\\textbf{percentile}};
+\node[a,below=7mm of dev] (f) {\textbf{first-scan wait}\\2\,s in study 2};
+\draw[->] (w)--(e) node[lab]{no}; \draw[->] (e)--(o) node[lab]{yes}; \draw[->] (o)--(dev) node[lab]{yes};
+\draw[->] (w)--(t) node[lab]{yes}; \draw[->] (e)--(k) node[lab]{no}; \draw[->] (o)--(p) node[lab]{no};
+\draw[->] (k)--(t) node[lab]{yes}; \draw[->] (p)--(f) node[lab]{too few};
+\draw[->] (k.south) -- ++(0,-3.2mm) -| (f.south) node[pos=.25,fill=white,inner sep=1.2pt,font=\scriptsize\itshape]{no};
+\end{tikzpicture}
+\caption{How zhen 0.8.1 chooses the wait of one address (illustration, drawn from the source). Whatever the
+branch, the wait is never shorter than the tail. In a cold scan of a known network, each known
+device takes the violet box and the empty addresses take the tail.}
+\label{fig:rule}
+\end{figure*}
+
+\paragraph*{Study 2's wait}
+Version 0.8.1 gives each address its own wait (Fig.~\ref{fig:rule}). It records
+how long every device took to answer when nothing was cached. For a device with
+such records, let $p$ be the 97th percentile of its own past cold contacts, or
+their maximum while there are fewer than five. Its wait is
+\begin{equation}
+W=\min\bigl(5\,\mathrm{s},\ \max(1.25\,p,\ p+50\,\mathrm{ms})\bigr),
+\label{eq:device}
+\end{equation}
+and doubles, up to the same cap, for each scan in a row that missed the device. An address
+with no device on record gets the tail, and on a network never scanned before
+every address gets a fixed first-scan wait. Fig.~\ref{fig:algo} gives the whole
+sweep. Version 0.8.1 also adds a privileged engine that sends ARP.
+
+\begin{figure}[tb]
+\hrule\vspace{3pt}
+\footnotesize
+\begin{tabbing}
+\hspace{3mm}\=\hspace{4mm}\=\hspace{4mm}\=\kill
+\textbf{for each} address $a$: choose $W_a$ by Fig.~\ref{fig:rule}\\
+\>$k_a \gets 3$, plus 1 for each whole 500\,ms of $W_a$ beyond the\\
+\>\>first, at most 8\\[2pt]
+\textbf{while} any transmission is due or unexpired:\\
+\>send to each address that is due:\\
+\>\>known devices every $W_a/k_a$; the rest every resend interval\\
+\>on a reply to a first transmission: update $\mathit{srtt}$, $\mathit{rttvar}$\\[2pt]
+$T \gets$ Eq.~(\ref{eq:tail}) \` $\triangleright$ \emph{read once, here}\\
+$E \gets$ last transmission to the tail-only addresses $+\,T$\\[2pt]
+\textbf{repeat} until now $\ge E$ and every address with a wait $W_a$ has\\
+\>answered or reached its first transmission $+\max(W_a,T)$
+\end{tabbing}
+\vspace{-6pt}\hrule
+\caption{The sweep of version 0.8.1, simplified. The final transmission to each
+address is also scattered by up to 25\%, which is omitted.}
+\label{fig:algo}
+\end{figure}
+
+\paragraph*{What macOS 27 withholds}
+When a scan touches an address, the kernel resolves it by ARP and records the
+answer in the neighbour table. In study~1 (macOS~26) zhen could read that table
+without root. On macOS~27 a non-Apple binary without root cannot. A device that
+answers ARP but not ICMP is therefore invisible to unprivileged zhen in study~2,
+even though its ARP reply reaches the machine.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{The testbed}
+Both studies use ten responders on a virtual /24, each a network device inside a
+Linux virtual machine on the scanning Mac, with delay imposed by \texttt{netem}.
+Eight answer ICMP. One (r06) answers only TCP port 80 and one (r08) answers only
+ARP. One ICMP responder, \textbf{r10, also drops 15\% of its packets}.
+
+Study~1 used one set of round-trip times: two responders each at 1, 5, 25, 100
+and 500\,ms. Study~2 keeps that set as its widest, 500\x{}, and compresses it
+towards the slow end to make 50\x{}, 5\x{} and 1\x{}
+(Fig.~\ref{fig:testbed}). \textbf{The slowest round trip is 500\,ms at every
+spread}, so that a result about spread is not also a result about the slowest
+host. A consequence to keep in mind is that 1\x{} is a uniformly \emph{slow}
+network, not a uniformly fast one.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_testbed}
+\caption{The ten responders at each spread. Numbers are round-trip times in ms. At
+1\x{} all ten sit at 500\,ms. Red is r10, the only one with loss.}
+\label{fig:testbed}
+\end{figure}
+
+The first contact with a responder after the neighbour table is flushed takes
+twice its round trip, because \texttt{netem} delays the ARP reply as well. A
+500\,ms responder therefore first answers an echo at about 1{,}000\,ms.
+
+\subsection{Conditions and design}
+
+\paragraph*{Study 1}
+120 complete blocks over ten days, 30 in each quarter of the day. A block is one run of each of 13
+conditions in random order, with 10\,s between runs. Four conditions are
+zhen: the default; an ablation that resends every 50\,ms instead of adapting; an
+ablation that uses one \emph{shared wait} both to resend and to give up; and the full
+scan with naming. Eight are \nmapsn{} with \texttt{-T2} to \texttt{-T5}, as root and
+as an ordinary user. The last is an nmap naming script.
+
+Three sources had to agree on which hosts were present: the list of what was deployed, an
+inventory read inside the virtual machines, and a packet capture around every
+run. Two runs of 1{,}580 (0.13\%) were excluded, both because the Mac had slept. The neighbour
+table was flushed once per block, so only the first run of a block was cold:
+1{,}458 runs were warm and 122 cold. The protocol recorded that weakness before
+collection and committed the study to report any cold refutation in the abstract.
+
+\paragraph*{Study 2, calibration}
+1{,}440 exploratory runs of zhen alone set the values that the later phases pass
+as flags (Fig.~\ref{fig:calibration}). A first-scan wait of 2\,s was the smallest
+fixed wait to find every ICMP-reachable host in at least 95\% of runs at every
+spread. None of these runs enters a test.
+
+\paragraph*{Study 2, testbed}
+240 blocks: four spreads, two flush policies, 30 blocks per cell. In the
+\emph{cold} arm the table was flushed before every run, which repairs study~1's
+imbalance. In the \emph{warm} arm it was flushed once per block and the first run
+was set aside. zhen ran as its default with history, as a first scan without
+history, and as root. nmap ran \texttt{-sn} with \texttt{-T3}, \texttt{-T4} and
+\texttt{-T5}, with and without root, and \texttt{-T2} in every fourth block. zhen's
+IPv6 window was off in these conditions, because \nmapsn{} on an IPv4 range sends
+nothing over IPv6.
+
+\paragraph*{Study 2, home network}
+30 blocks of four conditions over ten nights, between 00:00 and 06:00, after seven
+nights of scans to build history.
+
+\subsection{Measures}
+\emph{Time} is wall clock taken by the harness around the process, never a tool's
+own report. \emph{Recall} is the fraction of the ten responders found. We call the
+eight that answer ICMP \emph{reachable}; they are the most an unprivileged scan
+on macOS~27 can find. At home no list of devices exists, so recall is against a
+\emph{pseudo-ground truth}: everything found by any run of the block plus every
+address seen sending in its packet captures.
+
+\subsection{Analysis}
+Study~2's plan, fixed in advance, compares times by Mann--Whitney $U$ with
+Cliff's $\delta$, and recall by McNemar's exact test on paired hosts. Six
+hypotheses carry a test, so each has $\alpha=0.05/6$, with Holm's correction
+within it. Intervals are 99.17\% bootstrap intervals over blocks. An nmap
+template \emph{matches} zhen when its recall is \emph{not significantly lower}.
+Matching is one-sided: a matching template may find more. Study~1
+used the same tests with $\alpha=0.05/4$.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_calibration}
+\caption{Calibration (exploratory): mean number of hosts found, of eight
+reachable, by spread and end-of-sweep wait. Small print is the share of scans that
+found all eight. Empty and primed histories are averaged.}
+\label{fig:calibration}
+\end{figure}
+
+\section{Study 1: fast, and deaf to the slowest hosts}
+\label{sec:study1}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_s1_runs}
+\caption{Study 1, every discovery run. Warm, all three zhen configurations are
+faster than every template at recall 1.00. Cold, only the shared-wait ablation
+keeps that recall.}
+\label{fig:pareto}
+\end{figure}
+
+\textbf{Warm, zhen was eleven times faster.} The default took a median 0.382\,s
+($n=115$) at median recall 1.00. The fastest nmap template with that recall,
+root \texttt{-T5}, took 4.31\,s, and no zhen run was as slow as any nmap run
+(Fig.~\ref{fig:pareto}).
+
+\textbf{Cold, it missed the slowest hosts.} Recall fell to 0.80 ($n=5$). Every
+host that zhen missed anywhere in study~1 was one of the two 500\,ms responders.
+With split waits the discovery stage lasted 317 to 406\,ms, so it had closed before either
+host could show any sign of life (Fig.~\ref{fig:budget}). An ablation that used one longer wait for
+both purposes took 1.011\,s cold and kept recall 1.00 ($n=7$). H5 is therefore
+\Refuted{} in the cold arm.
+
+\textbf{The warm result was the cache's.} In warm runs the sweep attributed a
+median of eight replies, as it did cold, yet reported eleven hosts instead of
+nine. The extra hosts came from the neighbour table that earlier runs in the
+block had filled.
+
+\textbf{H6 was refuted by a slow template.} We predicted that without root nmap
+would lose at least 0.25 more recall than zhen. \texttt{-T3} to \texttt{-T5} did
+fall to 0.40, but \texttt{-T2} reached 0.90 warm and 1.00 cold by running for a
+median of 24 minutes or more.
+
+\textbf{H2 cold is disputed.} As written its refutation condition was not met,
+because the ablation beats \texttt{-T5}. The default, which carries the technique
+being claimed, does not. We report both readings.
+
+Study~1 left two debts: a wait that does not depend on which hosts answer first,
+and a cold arm large enough to test it. Study~2 was built to pay them.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_s1_window}
+\caption{Study 1's mechanism: how long each configuration listened, cold (median).
+Two stop before one round trip to the slowest pair has passed, so not even an ARP
+reply from those hosts could have arrived.}
+\label{fig:budget}
+\end{figure}
+
+\section{Study 2: results on the testbed}
+\label{sec:study2}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v2_cold}
+\caption{Study 2, every cold run of eleven conditions. Each dot is one scan, the black line is the median, and the
+number at the right is the mean count of responders found, of ten. Without root,
+macOS~27 allows zhen at most eight.}
+\label{fig:cold}
+\end{figure*}
+
+All 240 blocks completed. One run of 2{,}768 was excluded, under a rule fixed in
+advance.
+
+\subsection{Speed at matched recall (H1: \Kept{})}
+In all 38 comparisons with a matching nmap template, cold and warm, every zhen
+run was faster than every nmap run ($\delta=+1.00$, $p\le0.00021$). Cold, the
+fastest matching template was always root \texttt{-T5}, slower by a factor of
+2.0 to 4.3 (Table~\ref{tab:cold}, Fig.~\ref{fig:cold}). Without root,
+\texttt{-T3} to \texttt{-T5} never matched, and \texttt{-T2} matched at three of
+the four spreads, taking 24 to 42 minutes.
+
+\begin{table}[tb]
+\caption{Study 2, cold arm: median time in seconds and mean recall of all ten
+responders, by spread. 30 runs per cell.}
+\label{tab:cold}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\input{tables/v2_cold}
+\end{table}
+
+\textbf{Matched does not mean equal.} The default finds about 8 of the 10
+responders and root nmap finds essentially all 10. The comparison at equal
+privilege is root zhen, which found all 10 in every run. Its cold medians were
+2.17, 2.17, 2.15 and 0.98\,s, against 6.15, 9.37, 4.30 and 4.11\,s for root
+\texttt{-T5}. That comparison was not a hypothesis, so it is exploratory and
+carries no test.
+
+\subsection{Does the advantage grow with the spread? (H2: \Kept{}, narrowly)}
+\label{sec:h2}
+Let $A(d)$ be the fastest matching template's median time over zhen's, cold. The
+test compares the two ends: $A(500)/A(1)=1.39$, interval $[1.01, 1.41]$. H2
+would have been refuted had the interval contained 1.
+
+We do not read this as a trend. The four values are 2.84, 4.34, 2.01 and 3.95, and
+do not rise steadily (Fig.~\ref{fig:advantage}). The high value at 500\x{} also
+comes from the short wait described in Section~\ref{sec:mechanism}. Measured
+against zhen's first scan, which found every reachable host at 500\x{}, the ratio
+is 0.67 (exploratory).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_advantage}
+\caption{Study 2, cold. How many times longer the fastest matching nmap template
+takes than zhen. Bars are 99.17\% intervals. The pre-specified test compares only
+the two ends.}
+\label{fig:advantage}
+\end{figure}
+
+\subsection{What root adds (H3: \Kept{})}
+On the eight reachable responders, root zhen was never significantly more
+complete than unprivileged zhen. Root also found r06 and r08 in every run, and
+unprivileged zhen never did (Fig.~\ref{fig:grid}). Calibration captures show both hosts' ARP replies
+on the wire in every run, so this gap of two hosts in ten comes from what the
+operating system withholds.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v2_grid}
+\caption{Study 2, cold: who finds whom. Dark means found in every run, pale means never; numbers are
+percentages in between. Hosts 6 and 8 do not answer ICMP. Every partial miss by zhen is host 10.}
+\label{fig:grid}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v2_x_tail}
+\caption{The tail estimate after each reply, replayed for the 30 default cold runs
+at two spreads. Each triangle sits on the last reply that the scan had counted when
+it read its tail. Black runs had heard a 1{,}000\,ms reply by then; red runs had not. Exploratory.}
+\label{fig:tail}
+\end{figure*}
+
+\subsection{Completeness, cold (H7: \Refuted{})}
+The bar was every reachable host in at least 95\% of runs. The first scan passed
+at every spread, with at least 29 of 30 runs. With history, zhen passed at 1\x{},
+5\x{} and 50\x{} (29, 30 and 29 of 30) and failed at 500\x{}: \textbf{25 of 30, or
+0.83} $[0.63, 1.00]$. We had predicted failures at both 50\x{} and 500\x{}.
+
+\subsection{Does history make a scan faster? (H8: \Refuted{})}
+At 1\x{}, 5\x{} and 50\x{}, scans with history were slower by 0.13, 0.13 and
+0.11\,s. At 500\x{} they were faster, 1.04 against 2.04\,s. The protocol had
+predicted this pattern from calibration.
+
+\section{Why the scans ended when they did}
+\label{sec:mechanism}
+This section is exploratory. It was done after the pre-specified analysis and
+carries no test. It covers the 360 cold runs of unprivileged zhen: the default,
+the first scan, and zhen \emph{as shipped}, which keeps the IPv6 window and the shipped waits. For each run we read
+r10's packets from the capture and replayed the estimator on the recorded
+round trips.
+
+\subsection{Every miss begins with a lost ARP reply}
+A reachable responder was missed in 18 of the 360 runs, and all 18 times it was r10
+(Table~\ref{tab:loss}). Its twin r09 has the same 500\,ms round trip and no
+loss, and was never missed.
+
+The captures show which packet was lost. r10's first ARP reply failed to arrive in
+46 runs, close to what 15\% loss predicts. \textbf{All 18 misses are among those 46. In the other 314
+runs r10 was always found.} Without an ARP reply the Mac cannot send the echo
+request at all, so one loss delays everything after it (Fig.~\ref{fig:conversation}).
+
+\begin{table}[tb]
+\caption{Cold runs, out of 30 per cell, that missed each 500\,ms responder. r10
+loses 15\% of packets; r09 loses none. No other reachable responder was missed.
+Exploratory.}
+\label{tab:loss}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\input{tables/v2_loss}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_x_conversation}
+\caption{r10's side of the two scans in Fig.~\ref{fig:packets}. Arrows are
+captured packets; the time each reply is held at r10 is the testbed's designed
+delay. A cold contact costs two round trips, and a lost ARP reply adds the time to
+the next request. Repeated echoes are omitted. Exploratory.}
+\label{fig:conversation}
+\end{figure}
+
+What decides the outcome is whether the scan is still listening when the
+retry pays off (Fig.~\ref{fig:escape}). In 11 of the 18 misses r10's echo reply did
+reach the Mac, 3 to 612\,ms after the scan had ended. In the other seven no ARP
+reply from r10 was ever captured. Patience mattered: first scans, which wait
+2\,s everywhere, missed r10 in 2 of the 13 runs that lost the ARP reply, and runs
+with history in 16 of 33.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_x_escape}
+\caption{All 360 cold scans. Above the diagonal the scan was still listening when
+r10's first echo reply arrived; below it, or at \emph{never}, r10 was missed. Six scans longer
+than 2.3\,s are drawn at the top edge. Exploratory.}
+\label{fig:escape}
+\end{figure}
+
+\subsection{At 500\x{}, the device's own wait runs out}
+\label{sec:own}
+Fig.~\ref{fig:runs} shows the 30 default runs at 500\x{}, the cell that refutes
+H7. In 17 the scan ended at about one second, as soon as every known device had
+answered. In five it ended at 1{,}302 to 1{,}313\,ms without r10. There r10's own wait had
+run out: its past contacts took 1{,}000\,ms, so Eq.~(\ref{eq:device}) gave it
+1{,}250\,ms. (We did not trace the remaining 50\,ms.) The other eight read a
+long tail and waited longer.
+
+The margin could not have been enough. With a wait of $1.25p$ and four
+transmissions, the first retry leaves after $W/4\approx0.31p$. A device that loses
+one ARP reply then answers at about $1.31p$ at the earliest, after the wait has
+ended. In Fig.~\ref{fig:conversation}(b) it was 1{,}314\,ms against 1{,}302.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_x_runs}
+\caption{The 30 default runs at 500\x{}, cold. Each line is one scan. Exploratory.}
+\label{fig:runs}
+\end{figure}
+
+\subsection{On the other spreads, the tail ends the scan}
+At 1\x{}, 5\x{} and 50\x{} the median tail was 2{,}000\,ms, its ceiling. At
+500\x{} it was 268\,ms. Replaying Eq.~(\ref{eq:tail}) on each run's recorded round trips
+reproduces the recorded tail within 4\,ms in all 360 runs, and within 0.5\,ms in all 270 at the three
+narrower spreads.
+
+The difference is \emph{when} the tail is read (Fig.~\ref{fig:tail}). The sweep
+reads it once, when the last transmission has gone unanswered for one resend
+interval. The last transmission to a 500\,ms host leaves at about 0.91\,s, and its first
+reply arrives at 1.00\,s. At 50\x{} the resend interval is 110\,ms, so the tail is read just
+after those replies, and a jump from tens of milliseconds to a thousand
+drives the variation term up to or near the ceiling. At 500\x{} there are more fast hosts, the
+interval falls to 25\,ms, and the tail is usually read just before
+them. It then describes only the fast hosts. A difference of under
+100\,ms in the moment of reading changes the answer from 268 to
+2{,}000\,ms.
+
+\subsection{What this explains}
+\begin{itemize}
+\item \emph{History saves no time at 1\x{} to 50\x{} (H8).} The tail is as long as the first
+scan's fixed wait. It is also counted from the last transmission to the empty
+addresses, 0.1 to 0.15\,s into the scan, where the fixed wait is counted from the
+first. That is the 0.11 to 0.13\,s by which history loses.
+\item \emph{The advantage is large at 500\x{} (H2)} because the tail is short and the
+scan may stop once every known device has answered.
+\item \emph{The same short tail exposes r10 (H7).} At the narrower spreads a 2\,s tail
+hides how small the device's own margin is.
+\end{itemize}
+
+\textbf{Study~1's fault, one level down.} Study~1's mechanism can still be
+selected in version 0.8.1. At 500\x{}, cold, it missed both r09 and r10 in all 30
+runs, because its wait was learned from \emph{other hosts'} replies. Waiting on history recovers r09 every time and r10 in 25 of
+30. What remains is a wait learned from \emph{the same host's successful} replies. Neither
+sample contains the event that matters, a reply that was slow or lost.
+
+\section{Study 2: the home network}
+\label{sec:home}
+
+All 30 blocks completed and no run was excluded. The pseudo-ground truth held a
+median of two devices per block, and never more than three.
+
+\textbf{The ordering held (R1: \Kept{}).} zhen took 0.70\,s and root
+\texttt{-T5} 3.37\,s, again with no overlap (Table~\ref{tab:home},
+Fig.~\ref{fig:home}). \texttt{-T5} was also significantly \emph{more} complete: over the 30 blocks
+it made eight finds that zhen did not, and zhen made none that it did not
+($p=0.0078$). Unprivileged \texttt{-T4} took 22.9\,s and did not match.
+
+\textbf{Root added nothing among reachable devices (R3: \Kept{}).} Root and
+unprivileged zhen agreed on every device that answers an unprivileged probe.
+Unprivileged zhen's shortfall, a recall of 0.89, consists of devices that answer
+no such probe. Root zhen found everything in 0.72\,s.
+
+\begin{table}[tb]
+\caption{Home network: median time, recall of the pseudo-ground truth with its
+99.17\% interval, and the fraction of blocks in which everything was found. 30
+runs each.}
+\label{tab:home}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/v2_home}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{v2_home}
+\caption{Home network: all 120 scans, with the median time and the mean recall of the
+pseudo-ground truth.}
+\label{fig:home}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{If you use a scanner}
+\textbf{``Not found'' after one fast scan is weak evidence.} Our fastest scans were
+right about every responder that did not lose packets and wrong, at worst, about
+one in six scans of the one that did. Running the scan again is cheap, and zhen doubles its wait
+for a device it has just missed.
+
+\textbf{Privilege changes what can be seen, not only how fast.} On macOS~27 a
+scan without root cannot report a device that answers ARP alone, however long it
+waits. Two of our ten responders were of that kind. At home they account for the
+whole gap between recall 0.89 and 1.00.
+
+\textbf{An nmap template's name does not say what it will find.} Without root,
+\texttt{-T3} to \texttt{-T5} found at most 4 of 10 responders cold, and none at
+1\x{}, where every first contact takes a second.
+
+\subsection{If you build one}
+\textbf{Budget for loss separately from delay.} A percentile of past replies
+measures delay. It cannot contain the replies that never came, so no percentile of it
+covers a retry. If $k$ transmissions are spread evenly over a wait $W$, one loss is
+covered only when $W\ge p+W/k$, that is
+\begin{equation}
+W\ \ge\ \frac{k}{k-1}\,p .
+\label{eq:retry}
+\end{equation}
+For $k=4$ the factor is 1.33 and for $k=3$ it is 1.5. zhen uses 1.25. This is arithmetic, not a
+tested result, and it assumes that the first retry triggers a new ARP request at once. In
+our captures the retry sometimes came later.
+
+\textbf{Treat ARP as part of the first contact.} Cold, a host is asked two questions
+in sequence, and losing either costs a retry. Warm runs hide this. All 18
+misses were cold; in 317 warm runs of the same configurations there were none.
+
+\textbf{Do not let a stopping rule hang on the instant an estimate is read.} The tail
+was 268 or 2{,}000\,ms depending on whether it was read just before or just after
+one pair of replies. An estimate that is this sensitive should be read again when a later
+reply changes it, or replaced by a bound that does not depend on it.
+
+\subsection{If you measure one}
+\textbf{Flush before every run, and add loss.} Study~1's single flush per block left its main
+failure visible in 122 of 1{,}580 runs. Study~2's only lossy
+responder produced every miss. To judge by r09, a testbed of slow but reliable hosts would have
+passed version 0.8.1 at every spread.
+
+\textbf{Capture the wire.} Recall alone said that r10 was missed. Only the captures
+could say that its answer came 11\,ms after the scan had stopped.
+
+\section{Threats to validity}
+\label{sec:threats}
+
+\textbf{One machine, one system per study.} Study~1 ran on a Mac16,8 with
+macOS~26.6.2, study~2 on a Mac mini (Mac18,5) with macOS~27.2.1. Scanner, machine
+and system all changed between them, so times must not be compared across
+studies.
+
+\textbf{Tuned and tested on the same testbed.} Calibration used the same four
+sets of delays as the test, with different data. The home network is the only
+check on this, and it is small.
+
+\textbf{The home network says little about busy or wireless ones.} It was sampled
+only at night, with two devices in the median block. The scanner was on Ethernet
+with its radio off, so nothing here measures Wi-Fi.
+
+\textbf{The spread is not independent of speed.} With the slowest host fixed at
+500\,ms, widening the spread means adding fast hosts. We did not test a uniformly
+fast network.
+
+\textbf{Loss is one host at one rate.} Section~\ref{sec:mechanism} rests on a
+single responder with independent 15\% loss. Bursty loss was not tested.
+
+\textbf{No device was new to a known network.} History held every responder before the
+default's runs. A slow device that joins later gets only the tail until it has been seen
+once, and at 500\x{} the tail is short. We did not test that case.
+
+\textbf{The explanation came after the data.} Section~\ref{sec:mechanism} fits the
+runs it was derived from. It should be tested on new ones.
+
+\textbf{The pseudo-ground truth has a blind spot.} A device that no run found and
+that sent nothing during the block is not counted.
+
+\textbf{Study~1's cold arm is small.} It has 5 to 15 runs per condition, and the
+flush design left no cold pairs for McNemar's test. Study~2 replaced it with 30
+blocks per cell.
+
+\section{Reproducibility}
+\label{sec:repro}
+
+Each study measured one frozen binary, whose SHA-256 is recorded with every run.
+Study~1 used zhen 0.4.0 and nmap 7.991; study~2 used zhen 0.8.1 and nmap 7.993.
+Study~2's two analysis scripts were committed before the first block each one
+judges and were not changed afterwards. They regenerate the reports byte for
+byte from the committed records. Study~2 made no protocol amendment; study~1 made four, and its
+protocol lists each.
+
+Two events interrupted study~2 without changing its design. Power cuts moved
+15 home blocks to later nights, before any of them had run. The harness was also
+corrected once, after the first testbed block, to accept a field that root zhen
+does not write on a warm table; the single excluded run predates that correction.
+
+Testbed records are public in the study repository. Home records are published with
+addresses replaced by salted hashes, and the raw home captures stay private
+because they identify household devices. The exploratory analysis checks each testbed
+capture against the SHA-256 recorded with its run; all 360 matched.
+
+\section{Conclusion}
+
+Cold, zhen without root is two to four times faster than the fastest nmap
+template that matches its recall, and the ordering holds on a small home network. Speed was the
+easier half. In both studies the scanner sometimes stopped too early, and for a related reason:
+its wait was learned from replies that had arrived. Study~1 learned from other hosts
+and lost both 500\,ms hosts, cold. Study~2 learned from each host's own past and
+lost only the one that drops packets, in 5 of 30 runs at the widest spread, each
+time after a lost ARP reply.
+
+Two changes follow for the scanner. A device's wait should leave room for one
+retry, as in Eq.~(\ref{eq:retry}). And since history did not
+shorten scans at three of four spreads, the tail should not be allowed to
+override what history says about a network it knows. Both need a new test, ideally with varied loss, a
+new device joining a known network, a busier network, and Wi-Fi.
+
+\begin{thebibliography}{99}
+\balance
+\footnotesize
+\bibitem{nmapbook} G.~Lyon, \emph{Nmap Network Scanning}. Insecure.Com LLC, 2009.
+\bibitem{jacobson1988} V.~Jacobson, ``Congestion avoidance and control,'' in
+\emph{ACM SIGCOMM}, 1988.
+\bibitem{karn1987} P.~Karn and C.~Partridge, ``Improving round-trip time estimates
+in reliable transport protocols,'' in \emph{ACM SIGCOMM}, 1987.
+\bibitem{rfc6298} V.~Paxson, M.~Allman, J.~Chu, and M.~Sargent, ``Computing TCP's
+retransmission timer,'' RFC~6298, 2011.
+\bibitem{padmanabhan2015} R.~Padmanabhan, P.~Owen, A.~Schulman, and N.~Spring,
+``Timeouts: Beware surprisingly high delay,'' in \emph{ACM IMC}, 2015.
+\bibitem{zmap2013} Z.~Durumeric, E.~Wustrow, and J.~A. Halderman, ``ZMap: Fast
+Internet-wide scanning and its security applications,'' in \emph{USENIX
+Security}, 2013.
+\bibitem{masscan} R.~D. Graham, ``MASSCAN: Mass IP port scanner,''
+\url{https://github.com/robertdavidgraham/masscan}, 2013.
+\bibitem{leonard2010} D.~Leonard and D.~Loguinov, ``Demystifying service discovery:
+Implementing an Internet-wide scanner,'' in \emph{ACM IMC}, 2010.
+\bibitem{wan2020} G.~Wan, L.~Izhikevich, D.~Adrian, K.~Yoshioka, R.~Holz, C.~Rossow,
+and Z.~Durumeric, ``On the origin of scanning: The impact of location on Internet-wide
+scans,'' in \emph{ACM IMC}, 2020.
+\bibitem{bartlett2007} G.~Bartlett, J.~Heidemann, and C.~Papadopoulos, ``Understanding
+passive and active service discovery,'' in \emph{ACM IMC}, 2007.
+\bibitem{nosek2018} B.~A. Nosek, C.~R. Ebersole, A.~C. DeHaven, and D.~T. Mellor,
+``The preregistration revolution,'' \emph{PNAS}, vol.~115, no.~11, 2018.
+\end{thebibliography}
+
+\end{document}

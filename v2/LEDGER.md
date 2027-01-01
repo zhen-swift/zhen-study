@@ -830,3 +830,13 @@ name household devices and are still never committed or pushed. The raw copies l
 the public record; the committed hashed data and every analysis regenerate without them.
 Evidence: `Mini/admin-runs/2026-12-31-1800-teardown.out` (hub, not in git). The `/study-*` commands no longer have a
 runner to talk to.
+
+## 2027-01-01 · S11 · the paper, draft 2, on main (JC)
+What: `paper/combined.tex` covers both studies (9 pages, PDF and EPUB), with its tables, figures and scripts; layout in
+`paper/README.md`. Study 1's earlier draft is unchanged.  ·  Evidence: `paper/`; `make_tables_v2.py` and
+`make_figures_v2.py` read the committed records.
+Exploratory, after the analysis (`paper/scripts/explore_v2.py`, 360 cold runs, every capture's SHA-256 matched): all 18
+cold misses of a reachable host are runs where r10's first ARP reply was lost; at 500× r10's own wait (1.25 × its past
+contacts) ran out, not the tail; and the 2 s tail at 1× to 50× is read just after the 1,000 ms replies, the 268 ms one at
+500× just before them. This goes beyond RESULTS.md section 4, which stays as written.
+Decision: committed straight to `main` at JC's word, without the final PR that STEPS.md describes. Next: JC reads draft 2.

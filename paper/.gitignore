@@ -7,3 +7,10 @@
 *.synctex.gz
 __pycache__/
 missfont.log
+
+# What make_epub.py leaves behind on the way to combined.epub.
+ebook/combined.html
+ebook/epub.css
+ebook/meta.yaml
+ebook/figures/rule.png
+ebook/figures/eq*.png

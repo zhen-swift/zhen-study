@@ -12,7 +12,8 @@
 >   from on 2026-10-03, so those paths do not resolve here, and they are **not to be
 >   updated**: a script that names where it ran is evidence; one rewritten afterwards is
 >   not.
-> - **The paper is outstanding**, in `paper/`.
+> - **The paper is in draft**, in [`paper/`](paper/README.md), and covers both studies: this one and
+>   [study 2](v2/README.md) ([PDF](paper/combined.pdf), [EPUB](paper/combined.epub)).
 >
 > The binary under measurement is identified in `frozen-binary.json` by commit and tag in
 > the archived monorepo this repository was split from, which is where the scanner's code

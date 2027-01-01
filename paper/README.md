@@ -1,5 +1,45 @@
 # The paper
 
+**[Read it as a PDF](combined.pdf) or as an [EPUB](combined.epub)** (the EPUB suits a phone or an e-reader:
+its text resizes and its figures are redrawn for a narrow screen).
+
+*How Long Should a Scanner Wait? Two Pre-specified Studies of Local Host Discovery on macOS* covers study 1
+and study 2. It is **draft 2, 2027-01-01**, and has not been submitted anywhere. The venue is unsettled; it is
+set in IEEEtran conference format.
+
+| what | where |
+|---|---|
+| **The paper**, both studies | `combined.tex`, `combined.pdf`, `combined.epub` |
+| its figures | `figures/v2_*`, drawn by `scripts/make_figures_v2.py`; phone-width versions in `ebook/figures/` |
+| its tables | `tables/v2_*.tex`, written by `scripts/make_tables_v2.py` |
+| its exploratory analysis (Section VII) | `scripts/explore_v2.py` → `data/explore_v2.json` |
+| its EPUB | `scripts/make_epub.py` |
+| The earlier draft, study 1 alone, kept as it was | `paper.tex`, `paper.pdf`, `figures/fig*`, `tables/tab_*`, the other scripts |
+
+Figures whose name starts with `v2_x_` are exploratory: they were made after the pre-specified analysis, test
+nothing, and say so in their captions.
+
+```bash
+make combined           # tables, figures, PDF, then EPUB
+make explore            # prints the exploratory numbers quoted in Section VII
+```
+
+`make combined` needs Python with numpy and matplotlib, LaTeX with IEEEtran and TikZ, pandoc and poppler.
+The figures, tables and numbers regenerate from the records in this repository. The one exception is
+`data/explore_v2.json`: it was read from the testbed packet captures, which are not in git. Each capture was
+checked against the SHA-256 in `v2/data/phase2/runs.ndjson`, and the file holds only times and testbed addresses.
+
+Draft 2 explains more than `v2/RESULTS.md` section 4 does about why zhen missed a device when cold: in all 18
+misses the device's first ARP reply had been lost, and at 500× it was the device's own wait, not the tail, that
+ended the scan. `RESULTS.md` is left as written.
+
+---
+
+# The earlier draft: study 1 alone
+
+Everything below describes `paper.tex`. It was written before the repository was split, so its `Study/…` paths
+mean this repository's root.
+
 The write-up of the netsanity measurement study, against `Study/`.
 
 **The venue is unsettled.** This draft is **IEEEtran conference format** by
