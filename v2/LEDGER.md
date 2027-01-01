@@ -840,3 +840,10 @@ cold misses of a reachable host are runs where r10's first ARP reply was lost; a
 contacts) ran out, not the tail; and the 2 s tail at 1× to 50× is read just after the 1,000 ms replies, the 268 ms one at
 500× just before them. This goes beyond RESULTS.md section 4, which stays as written.
 Decision: committed straight to `main` at JC's word, without the final PR that STEPS.md describes. Next: JC reads draft 2.
+
+## 2027-01-01 · S11 · RESULTS.md's exploratory explanation corrected (JC)
+What: `v2/RESULTS.md` section 4 put the cold misses down to the short tail alone. It now gives the paper's account (the
+entry above): a lost ARP reply, then, at 500×, a device wait with no room for a retry; and why the tail is 2 s at 1× to 50× and
+268 ms at 500×. The summary, H7 and section 7 follow. No tested number, verdict or figure changed. The READMEs match.
+·  Evidence: `paper/scripts/explore_v2.py --print`; the earlier text at `afbbf86`.
+Decision (JC): edit RESULTS.md in place, dated, as an exception to STEPS.md's rule on study 2 evidence once written.

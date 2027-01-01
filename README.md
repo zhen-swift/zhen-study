@@ -12,8 +12,15 @@
 >   from on 2026-10-03, so those paths do not resolve here, and they are **not to be
 >   updated**: a script that names where it ran is evidence; one rewritten afterwards is
 >   not.
-> - **The paper is in draft**, in [`paper/`](paper/README.md), and covers both studies: this one and
->   [study 2](v2/README.md) ([PDF](paper/combined.pdf), [EPUB](paper/combined.epub)).
+> - **The paper is in draft**, and covers this study and study 2.
+>
+> | start here | |
+> |---|---|
+> | The paper, both studies | [PDF](paper/combined.pdf) · [EPUB](paper/combined.epub) · [what is in `paper/`](paper/README.md) |
+> | Study 1's results | [`RESULTS.md`](RESULTS.md) |
+> | Study 2's results | [`v2/RESULTS.md`](v2/RESULTS.md) · [what is in `v2/`](v2/README.md) |
+>
+> Everything below this box describes study 1.
 >
 > The binary under measurement is identified in `frozen-binary.json` by commit and tag in
 > the archived monorepo this repository was split from, which is where the scanner's code
@@ -29,8 +36,8 @@ the same repository because the scanner is the thing under measurement and a stu
 that drifts from the build it measured is worth nothing.
 
 **Phase 0 is the apparatus, and collection did not begin until every one of its gates
-was met. It has now run: `data/runs.ndjson` is the evidence, and nothing in this
-directory has analysed it yet.**
+was met. It has now run: `data/runs.ndjson` is the evidence, and `RESULTS.md` is its
+analysis.**
 
 **Every phase 0 gate is met as of 2026-09-13, and the one design question the pilot
 raised has been ruled on.** `PROTOCOL.md` section 5 asks for cache state analysed as a

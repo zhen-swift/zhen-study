@@ -29,9 +29,9 @@ The figures, tables and numbers regenerate from the records in this repository. 
 `data/explore_v2.json`: it was read from the testbed packet captures, which are not in git. Each capture was
 checked against the SHA-256 in `v2/data/phase2/runs.ndjson`, and the file holds only times and testbed addresses.
 
-Draft 2 explains more than `v2/RESULTS.md` section 4 does about why zhen missed a device when cold: in all 18
-misses the device's first ARP reply had been lost, and at 500× it was the device's own wait, not the tail, that
-ended the scan. `RESULTS.md` is left as written.
+Why zhen missed a device when cold is explained in the paper's Section VII and, in the same terms, in
+[`v2/RESULTS.md`](../v2/RESULTS.md) section 4 (updated 2027-01-01): every miss began with a lost ARP reply, and at 500×
+the device's own wait was too short for a retry.
 
 ---
 

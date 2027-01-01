@@ -9,6 +9,8 @@
 | `SETUP.md` | what a ready Mac mini looks like; `/study-setup` makes it so |
 | `runner/` | the mini's job runner, its window check, its LaunchDaemon and installer |
 | `REVIEW-PR.md` | the layout of the freeze PR and the final PR |
+| `RESULTS.md` | **what was found**: the hypotheses, the home network, and the exploratory section on why cold scans missed a device |
+| `phase2/`, `phase3/` | the generated reports, one row per cell and per test |
 | `STATE` | the current step |
 | `LEDGER.md` | every gate and decision, append-only |
 | `frozen-binary-v2.json` | the binary study 2 measures |

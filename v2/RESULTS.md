@@ -19,6 +19,11 @@ Where it and a report disagree, the report is right and this document is wrong.
 
 The paper is written against this document, with a person. Nothing below is a draft of the paper.
 
+**Changed 2027-01-01 (JC).** Section 4's explanation of the cold misses was incomplete: it put them down to the short
+tail alone. The packet captures, read while the paper was written, show a lost ARP reply behind every one. Section 4
+now says so, and the sentences elsewhere that leaned on the old explanation follow it. **No tested number, verdict or
+figure changed.** The earlier text is in git: `git show afbbf86:v2/RESULTS.md`.
+
 ---
 
 ## Summary, at the level of an abstract
@@ -32,7 +37,8 @@ the pseudo-ground truth. **R1 is kept.**
 
 **H7 is refuted, and the abstract must say so.** Cold, unprivileged zhen's default found all eight reachable
 responders in only **83% of runs at 500×** (25 of 30; bar 95%). Every miss is the same host, `r10`, one of the
-two 500 ms responders, in a run whose sweep ended at about 1.3 s. Phase 1 predicted this refutation at 50× and
+two 500 ms responders and the only one that loses packets (15%), in a run that lost its first ARP reply and ended at
+about 1.3 s, before the retry paid off (exploratory, section 4). Phase 1 predicted this refutation at 50× and
 500×; it held at 50× (97%). zhen's **first scan** (empty history) passes H7 at every dispersion.
 
 **H8 is refuted at 1×–50×, as phase 1 predicted:** primed history makes the scan *slower* there, by about 130 ms
@@ -40,8 +46,9 @@ two 500 ms responders, in a run whose sweep ended at about 1.3 s. Phase 1 predic
 
 **H2 is kept, narrowly, and its survival is the result most open to challenge.** The advantage ratio
 A(500×)/A(1×) is 1.39 with a 99.17% interval of [1.01, 1.41]. A(d) is not monotone (2.84, 4.34, 2.01, 3.95), and
-the high value at 500× comes from zhen's default being fast there, which is the same short end-of-sweep wait that
-refutes H7 at 500× (exploratory analysis, section 4). Measured against the first scan, which is complete at
+the high value at 500× comes from zhen's default being fast there, because its tail is short. The same short tail
+leaves `r10` with only its own wait, which is too short for a retry, and that is what refutes H7 at 500× (exploratory
+analysis, section 4). Measured against the first scan, which is complete at
 500×, the ratio would be below 1.
 
 **H3 and R3 are kept:** on what an unprivileged scan can reach, root zhen finds nothing more, on the testbed (R8)
@@ -166,7 +173,8 @@ P(all R8): the fraction of cold runs that found all eight. Bar: 0.95. No test; a
 that the default would be refuted at 50× and 500×. It was refuted at 500× and held at 50× (29 of 30). The first
 scan, which uses the 2 s first-scan wait phase 1 chose, is complete in at least 29 of 30 runs at every dispersion.
 In words the abstract can use: **zhen's first scan of a network finds everything it can reach; once it has
-history, it can miss the slowest host on a network whose round trips span 500×.**
+history, it can miss a slow host that loses a packet, on a network whose round trips span 500×.** (The loss is
+section 4's finding, and exploratory. `r09`, as slow and without loss, was never missed.)
 
 ### H8 · history makes a scan faster — refuted
 
@@ -240,34 +248,69 @@ because the pseudo-ground truth includes what root alone can see.
 ## 4. What the measurements say that the hypotheses did not ask — exploratory
 
 Everything in this section was computed after the pre-registered runs, from the same records, and carries no test.
-Every number in it is printed by `.venv/bin/python v2/analysis/s10_exploratory.py`, whose inputs are
-`v2/data/phase2/runs.ndjson` and the four manifests.
+Its numbers are printed by two scripts:
 
-### One wait explains H7 at 500×, H8 at 1×–50×, and H2's survival
+- `.venv/bin/python v2/analysis/s10_exploratory.py`, from `v2/data/phase2/runs.ndjson` and the four manifests.
+- `python3 paper/scripts/explore_v2.py --print`, for everything about ARP, `r10`'s own wait and when the tail is read.
+  It reads `paper/data/explore_v2.json`, taken from the 360 cold captures of unprivileged zhen with history policy
+  (`zhen.default`, `zhen.first`, `zhen.product`). Each capture's SHA-256 matched its run's record. The captures are
+  not in git.
 
-zhen 0.8.1 ends its sweep with a **tail**: an RTT estimator's smoothed round trip plus four times its variation,
-fed only by unambiguous replies and clamped to between 250 ms and 2 s (`SweepClock.tailBudget`, zhen-core
-`b6636fa`). Each address waits for the longer of its history-derived wait and that tail. Read from every cold
-default run's artifact:
+### Every cold miss begins with a lost ARP reply
 
-| d | tail, median | expected wait from history (`reach.expected_wait_millis`), median | sweep elapsed, median |
+Cold, the Mac must hear `r10`'s ARP reply before it can send `r10` an echo request, so a first contact takes two round
+trips, about 1,000 ms. `r10` drops 15% of its packets; `r09`, its twin at 500 ms, drops none.
+
+| 360 cold runs | `r10` found | `r10` missed |
+|---|---|---|
+| first ARP reply arrived | 314 | **0** |
+| first ARP reply lost | 28 | **18** |
+
+All 18 misses of a reachable host, in the three conditions together, are `r10` in a run that lost its first ARP reply.
+`r09` was never missed. In 11 of the 18, `r10`'s echo reply did reach the wire, 3 to 612 ms after the scan had ended; in
+the other 7 no ARP reply from `r10` was captured at all.
+
+### What ends the scan: a device's own wait, or the tail
+
+zhen 0.8.1 listens to a device it knows for the longer of two waits (zhen-core `b6636fa`):
+
+- **The device's own wait** (`ReachPlan`): the 97th percentile of that device's past cold first contacts, or their
+  maximum while there are fewer than five, × 1.25 and at least 50 ms more. For `r10` that was usually 1,250 ms. It is not
+  the network-wide `reach.expected_wait_millis` in the table below.
+- **The tail** (`SweepClock.tailBudget`): an RTT estimator's smoothed round trip plus four times its variation, fed only
+  by unambiguous replies and clamped to between 250 ms and 2 s.
+
+Once the tail has run out, the scan can end as soon as every known device has answered. Read from every cold default
+run's artifact:
+
+| d | tail, median | network-wide wait from history (`reach.expected_wait_millis`), median | sweep elapsed, median |
 |---|---|---|---|
 | 1× | 2,000 ms (the ceiling) | 1,000 ms | 2,147 ms |
 | 5× | 2,000 ms (the ceiling) | 1,000 ms | 2,142 ms |
 | 50× | 2,000 ms (the ceiling) | 1,000 ms | 2,120 ms |
 | 500× | **268 ms** | 1,000 ms | 1,022 ms |
 
-At 1×–50× the tail sits at its 2 s ceiling, so the primed scan waits at least as long as the empty-history scan
-(whose first-scan wait is also 2 s), and ends about 130 ms later (2,147 against 2,020 ms elapsed, median, at
-1×): **H8 is refuted there.** At 500× the tail is short, so the scan ends at about 1 s: **H8 holds there, A(500×) is high, and H2
-survives.** That same short tail is what refutes **H7**: `r10`, at 500 ms, has a cold first contact of about
-1,000 ms (median `found_after` 1,001 ms) that reaches 1,367 ms in some runs. All five misses are `r10`, and all
-five are in runs that ended between 1,302 and 1,313 ms. The 2 s ceiling at the lower dispersions covers it, and
-there are two `r10` misses in 60 runs at 1× and 50×.
+**H8, at 1×–50×.** The tail sits at its 2 s ceiling, so the primed scan waits at least as long as the empty-history scan
+(whose first-scan wait is also 2 s), and ends about 130 ms later (2,147 against 2,020 ms elapsed, median, at 1×): **H8
+is refuted there.**
 
-Why the estimator settles at its ceiling on the narrower networks and near 268 ms on the widest is not established
-here, and it is a question for zhen-core, not for this study. What is established: the default's speed at 500× and
-its incompleteness at 500× are one mechanism, and H2's pass and H7's failure are not independent.
+**H2, at 500×.** The tail is short, so the scan usually ends at about 1 s, when the last known device answers: **H8 holds
+there, A(500×) is high, and H2 survives.**
+
+**H7, at 500×.** With a short tail, `r10` has only its own wait. All five default misses ended between 1,302 and 1,313 ms,
+after that 1,250 ms had run out (the last 50 ms or so were not traced). The margin of 1.25 leaves no room for a retry:
+with four transmissions spread over the wait, the first retry leaves at about 0.31 of a normal first contact, so the
+answer comes at about 1.31 at the earliest. In `p2-d500-run-025` it came at 1,314 ms and the scan had ended at 1,302. At
+1×–50× the 2 s tail hides how small the margin is, and the default has two `r10` misses in 90 runs.
+
+**Why the tail is 2 s on three networks and 268 ms on the fourth.** It is read once, after the last transmission has gone
+unanswered for one resend interval. The last transmission to a 500 ms host leaves at about 0.91 s and the first 500 ms
+replies arrive at 1.00 s. At 1×–50× the resend interval is 110 to 150 ms, so the tail is read just after those replies,
+which drive it to its ceiling or near it. At 500× the interval is 25 ms, so the tail is usually read just before them. Replaying
+the estimator on each run's recorded round trips gives the recorded tail within 4 ms in all 360 runs.
+
+What is established: H2's pass and H7's failure at 500× both follow from the short tail, so they are not independent.
+What is not: that a longer margin would fix H7. That needs a new test, and it is a question for zhen-core.
 
 Counterfactual, stated so it cannot be read as a result: measured against the first scan (complete at 500×), A
 would be 6.146/2.033 = 3.02 at 1× and 4.112/2.035 = 2.02 at 500×, a ratio of 0.67. **H2's survival depends on
@@ -322,8 +365,8 @@ The dry run had already shown 2 devices at night; the protocol's window was chos
 ## 7. The result a reviewer will attack first
 
 **H2.** It passes its frozen test by 0.01 at the lower end of the interval, its curve is not monotone, and section 4
-shows that its high point at 500× is bought by the same short wait that makes the default miss the slowest host
-there. The defensible statement is narrower than "the advantage grows with dispersion": **zhen's default is two to
-four times faster than the fastest matching nmap at every dispersion, cold, and at 500× part of that margin is
+shows that its high point at 500× is bought by the same short tail that leaves the default no time to recover a lost
+packet from the slowest host there. The defensible statement is narrower than "the advantage grows with dispersion":
+**zhen's default is two to four times faster than the fastest matching nmap at every dispersion, cold, and at 500× part of that margin is
 paid for in completeness.** The paper should state H2 as kept under its frozen condition, and give section 4's
 mechanism and counterfactual beside it, not in a limitations section.
