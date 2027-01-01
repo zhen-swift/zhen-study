@@ -812,3 +812,21 @@ skipped) found one folder `/study-sync` never copied, because it sits one level 
 the six S1 jobs of 2026-11-19 11:31 (`s1b-01`…`06`, the background-priority attempt, LEDGER 2026-11-19) with their
 logs. Copied as they are to `v2/runs/attempt-2-background/`; privacy check 0 hits. Nothing else on the mini is
 missing from `v2/data/` or `v2/runs/` (runner.ndjson 936 lines, phase3 150, priming 21 on both sides).
+
+## 2026-12-31 · S10 · the mini torn down (JC), ahead of S11
+What: JC's decision: the study needs no more of the mini (S11 is the paper, on the MacBook), so the teardown that
+STEPS.md puts at S11's merge ran now. JC ran `Mini/.run/2026-12-31-1800-teardown.sh` on the MacBook, 18:29–18:30:
+(0) zhen-study clean and pushed, and nothing on the mini missing from `v2/data/` or `v2/runs/`; (1) the runner booted
+out, `zhenstudy`'s private folder zipped on the mini (919 files); (2)–(3) copied to the MacBook and verified: the zip
+(sha256 matched, `unzip -t` clean), the testbed captures of phases 1 and 2 (8,706 files, 173 MB, rsync checksums
+matched), `build.json` (identical), the runner's launchd logs; (4) on the mini, removed: user `zhenstudy` and its home
+(the private folder with the salt, the testbed VMs), `/etc/sudoers.d/zhen-study2`, the runner's LaunchDaemon,
+`/usr/local/zhen-study2`, `/Users/Shared/zhen-study2`, and JC's zhen leftovers (`~/zhen-runs`, `~/Dev/zhen-core`,
+Homebrew `zhen` and its tap, `lima`; Homebrew also autoremoved 35 orphaned dependencies). Every item checked gone;
+`visudo -c` OK; users left: `jc-mini`.
+Departure from RUN.md "Private data", JC's decision: phase 3's raw captures and artifacts, and the salt, were
+copied off the mini (one zip, mode 600, in `~/Dev/zhen-study2-raw/` on JC's MacBook, outside this repository). They
+name household devices and are still never committed or pushed. The raw copies live outside git and are not part of
+the public record; the committed hashed data and every analysis regenerate without them.
+Evidence: `Mini/admin-runs/2026-12-31-1800-teardown.out` (hub, not in git). The `/study-*` commands no longer have a
+runner to talk to.
